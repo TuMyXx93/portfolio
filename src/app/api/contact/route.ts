@@ -73,6 +73,17 @@ function logEvent(
   );
 }
 
+function extractClientIp(headers: Headers): string {
+  const vercelIp = headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim();
+  if (vercelIp) return vercelIp;
+
+  const realIp = headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
+
+  const forwardedFor = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return forwardedFor || '127.0.0.1';
+}
+
 export async function POST(request: NextRequest) {
   const requestId = randomUUID();
 
@@ -86,11 +97,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const forwardedFor = request.headers.get('x-forwarded-for');
-    const clientIp =
-      forwardedFor?.split(',')[0]?.trim() ||
-      request.headers.get('x-real-ip') ||
-      '127.0.0.1';
+    const clientIp = extractClientIp(request.headers);
 
     const limitResult = await rateLimit(clientIp);
     if (!limitResult.success) {

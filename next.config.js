@@ -75,7 +75,7 @@ const nextConfig = {
   compress: true,
   compiler: {
     removeConsole: {
-      exclude: ['error'],
+      exclude: ['error', 'warn'],
     },
   },
   async headers() {
