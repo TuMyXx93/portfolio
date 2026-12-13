@@ -52,5 +52,6 @@ quadrantChart
   - [ADR 0005: Estrategia de Actualización de Dependencias Major/Patch](./adr/0005-dependency-update-strategy.md)
   - [ADR 0006: Protección Enterprise del Edge](./adr/0006-enterprise-edge-protection.md)
   - [ADR 0007: Constitución del Proyecto (SDD)](./adr/0007-project-constitution.md)
+  - [ADR 0008: Carga Dinámica de Medios con Cloudflare R2 e ISR](./adr/0008-cloudflare-r2-dynamic-media.md)
 - [Investigación de Accesibilidad de Color](./research/RESEARCH_COLOR_SYSTEM.md): Análisis de ratios de contraste WCAG 2.1.
 - [Historial de Mejoras](./history/HISTORIAL_MEJORAS.md): Bitácora histórica de iteraciones y auditorías.

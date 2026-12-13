@@ -1,6 +1,6 @@
 # Plantilla de Especificación de Feature (Spec-Driven Development)
 
-**ID:** `XXXX-<slug>`  
+**ID:** `XXXX`  
 **Estado:** `draft` | `approved` | `implemented` | `superseded`  
 **Autor:**  
 **Fecha:**

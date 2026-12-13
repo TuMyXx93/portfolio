@@ -9,7 +9,15 @@ import { useTranslation } from '@/lib/i18n/useTranslation';
 export const Experience = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, amount: 0.2 });
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+
+  const localizedItems = EXPERIENCE_ITEMS.map(item => ({
+    date: item.date[locale],
+    title: item.title[locale],
+    company: item.company[locale],
+    description: item.description[locale],
+    technologies: item.technologies,
+  }));
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -50,7 +58,7 @@ export const Experience = () => {
       >
         {/* Timeline de experiencia (ancho completo optimizado) */}
         <motion.div variants={itemVariants} className="w-full">
-          <Timeline items={EXPERIENCE_ITEMS} />
+          <Timeline items={localizedItems} />
         </motion.div>
 
         {/* Información adicional (Grilla equilibrada de 2 columnas) */}

@@ -1,11 +1,35 @@
 /** @type {import('next').NextConfig} */
 const isDev = process.env.NODE_ENV === 'development';
 
+const DEFAULT_R2_PUBLIC_URL =
+  'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev';
+
+function resolveR2PublicConfig() {
+  const raw = process.env.NEXT_PUBLIC_R2_PUBLIC_URL?.trim();
+  const fallback = new URL(DEFAULT_R2_PUBLIC_URL);
+
+  if (!raw) {
+    return { origin: fallback.origin, hostname: fallback.hostname };
+  }
+
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:' || !parsed.hostname) {
+      return { origin: fallback.origin, hostname: fallback.hostname };
+    }
+    return { origin: parsed.origin, hostname: parsed.hostname };
+  } catch {
+    return { origin: fallback.origin, hostname: fallback.hostname };
+  }
+}
+
+const r2Config = resolveR2PublicConfig();
+
 const cspHeader = `
     default-src 'self';
-    script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''};
+    script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com${isDev ? " 'unsafe-eval'" : ''};
     style-src 'self' 'unsafe-inline';
-    img-src 'self' blob: data: https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev;
+    img-src 'self' blob: data: ${r2Config.origin};
     connect-src 'self' https://vitals.vercel-insights.com;
     font-src 'self';
     media-src 'self';
@@ -28,12 +52,20 @@ const nextConfig = {
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
-    minimumCacheTTL: 60,
+    minimumCacheTTL: 14400,
+    maximumRedirects: 0,
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'pub-cf08710fb7df426c96d811575acc39c4.r2.dev',
-        pathname: '/**',
+        hostname: r2Config.hostname,
+        port: '',
+        pathname: '/projects/**',
+      },
+      {
+        protocol: 'https',
+        hostname: r2Config.hostname,
+        port: '',
+        pathname: '/profile/**',
       },
     ],
   },

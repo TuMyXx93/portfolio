@@ -13,15 +13,22 @@ test('home renders and main navigation is visible', async ({ page }) => {
   ).toBeVisible();
 });
 
+// spec:0002#RF-07
 test('metadata assets resolve for social sharing', async ({
   page,
   request,
 }) => {
+  const expectedR2Origin = new URL(
+    process.env.NEXT_PUBLIC_R2_PUBLIC_URL ||
+      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev'
+  ).origin;
+
   const homeResponse = await request.get('/');
   const csp = homeResponse.headers()['content-security-policy'];
   expect(csp).toContain(
-    "img-src 'self' blob: data: https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev"
+    "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com"
   );
+  expect(csp).toContain(`img-src 'self' blob: data: ${expectedR2Origin}`);
   expect(csp).toContain(
     "connect-src 'self' https://vitals.vercel-insights.com"
   );
@@ -29,7 +36,7 @@ test('metadata assets resolve for social sharing', async ({
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
-    /tumidev\.com(\/(es|en))?\/?$/
+    /^https?:\/\/[^/]+\/(es|en)\/?$/
   );
 
   const imageResponse = await request.get('/opengraph-image');
@@ -56,6 +63,10 @@ test('i18n routing redirects / to localized route and supports /es and /en', asy
   await page.goto('/es', { waitUntil: 'domcontentloaded' });
   expect(page.url()).toContain('/es');
   await expect(page).toHaveTitle(/Portfolio Profesional/i);
+  await expect(page.locator('#experience')).toContainText(
+    'Diccionario Cultural Misak'
+  );
+  await expect(page.locator('#experience')).toContainText('2025 - Presente');
   await expect(page.locator('footer')).toContainText(
     'Todos los derechos reservados'
   );
@@ -64,6 +75,10 @@ test('i18n routing redirects / to localized route and supports /es and /en', asy
   await page.goto('/en', { waitUntil: 'domcontentloaded' });
   expect(page.url()).toContain('/en');
   await expect(page).toHaveTitle(/Software Engineer/i);
+  await expect(page.locator('#experience')).toContainText(
+    'Misak Cultural Dictionary'
+  );
+  await expect(page.locator('#experience')).toContainText('2025 - Present');
   await expect(page.locator('footer')).toContainText('All rights reserved');
   await expect(page.locator('footer')).toContainText('Navigation');
 });
@@ -174,4 +189,133 @@ test('contact POST is not intercepted by the service worker', async ({
   }
 
   expect(status).toBe(400);
+});
+
+// spec:0002#RF-09 #RF-10 #RF-11
+test('projects gallery modal opens Misak Dictionary via Stretched Link, supports Play/Pause + keyboard navigation, and passes axe-core', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.goto('/es', { waitUntil: 'domcontentloaded' });
+
+  const misakCardLink = page
+    .locator('#projects')
+    .getByRole('link', { name: /abrir demo en vivo de wamtɵrmarɵpik/i });
+  await expect(misakCardLink).toBeVisible();
+  await expect(misakCardLink).toHaveAttribute(
+    'href',
+    'https://misak-dictionary.pages.dev'
+  );
+
+  // Secondary link must remain clickable above stretched overlay
+  await misakCardLink.scrollIntoViewIfNeeded();
+  const demoBox = await misakCardLink.boundingBox();
+  expect(demoBox).not.toBeNull();
+  const topTagAtDemo = await page.evaluate(
+    ({ x, y }) =>
+      document.elementFromPoint(x, y)?.closest('a')?.getAttribute('href'),
+    {
+      x: (demoBox?.x ?? 0) + (demoBox?.width ?? 0) / 2,
+      y: (demoBox?.y ?? 0) + (demoBox?.height ?? 0) / 2,
+    }
+  );
+  expect(topTagAtDemo).toBe('https://misak-dictionary.pages.dev');
+
+  // Clicking on the card heading triggers the Stretched Link modal opener via real pointer hit-testing
+  const misakTitle = page
+    .locator('#projects')
+    .getByRole('heading', { level: 3, name: /Wamtɵrmarɵpik/i });
+  await misakTitle.scrollIntoViewIfNeeded();
+  const titleBox = await misakTitle.boundingBox();
+  expect(titleBox).not.toBeNull();
+  await page.mouse.click(
+    (titleBox?.x ?? 0) + (titleBox?.width ?? 0) / 2,
+    (titleBox?.y ?? 0) + (titleBox?.height ?? 0) / 2
+  );
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { level: 2 })).toContainText(
+    /Wamtɵrmarɵpik/i
+  );
+
+  const modalZIndex = await dialog.evaluate(el =>
+    Number.parseInt(window.getComputedStyle(el).zIndex || '0', 10)
+  );
+  expect(modalZIndex).toBeGreaterThanOrEqual(100);
+
+  const modalDemoLink = dialog.getByRole('link', {
+    name: /abrir demo en vivo de wamtɵrmarɵpik/i,
+  });
+  await expect(modalDemoLink).toHaveAttribute(
+    'href',
+    'https://misak-dictionary.pages.dev'
+  );
+
+  const counter = dialog.getByText(/^\d+\s*\/\s*\d+$/);
+  if ((await counter.count()) > 0) {
+    const initialCounter = (await counter.textContent())?.trim() || '';
+    expect(initialCounter).toMatch(/^1\s*\/\s*\d+$/);
+
+    const playBtn = dialog.getByRole('button', {
+      name: /reproducir presentación automática/i,
+    });
+    await expect(playBtn).toHaveAttribute('aria-pressed', 'false');
+    await playBtn.click();
+    const pauseBtn = dialog.getByRole('button', {
+      name: /pausar presentación automática/i,
+    });
+    await expect(pauseBtn).toHaveAttribute('aria-pressed', 'true');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(counter).toHaveText(/^2\s*\/\s*\d+$/);
+    await expect(playBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(counter).toHaveText(/^1\s*\/\s*\d+$/);
+
+    // Verify touch-accessible Zoom Lightbox navigation and axe-core
+    await dialog.getByRole('button', { name: /ampliar imagen/i }).click();
+    const lightbox = page.getByTestId('zoom-lightbox');
+    await expect(lightbox).toBeVisible();
+    await expect(
+      lightbox.getByRole('button', { name: /cerrar vista ampliada/i })
+    ).toBeVisible();
+
+    const lightboxCounter = lightbox.locator('[role="status"]');
+    await expect(lightboxCounter).toContainText(/^1\s*\/\s*\d+/);
+    await lightbox
+      .getByRole('button', { name: /vista siguiente/i })
+      .last()
+      .click();
+    await expect(lightboxCounter).toContainText(/^2\s*\/\s*\d+/);
+
+    const lightboxAxe = await new AxeBuilder({ page })
+      .include('[data-testid="zoom-lightbox"]')
+      .analyze();
+    const lightboxViolations = lightboxAxe.violations.filter(
+      violation =>
+        violation.impact === 'critical' || violation.impact === 'serious'
+    );
+    expect(lightboxViolations).toEqual([]);
+
+    await page.keyboard.press('Escape');
+    await expect(lightbox).toBeHidden();
+  } else {
+    await expect(
+      dialog.getByText(/las capturas de este proyecto se están actualizando/i)
+    ).toBeVisible();
+  }
+
+  const axeResults = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    .analyze();
+  const blockingViolations = axeResults.violations.filter(
+    violation =>
+      violation.impact === 'critical' || violation.impact === 'serious'
+  );
+  expect(blockingViolations).toEqual([]);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });
