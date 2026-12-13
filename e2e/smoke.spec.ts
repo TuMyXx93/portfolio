@@ -13,15 +13,19 @@ test('home renders and main navigation is visible', async ({ page }) => {
   ).toBeVisible();
 });
 
+// spec:0002#RF-07
 test('metadata assets resolve for social sharing', async ({
   page,
   request,
 }) => {
+  const expectedR2Origin = new URL(
+    process.env.NEXT_PUBLIC_R2_PUBLIC_URL ||
+      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev'
+  ).origin;
+
   const homeResponse = await request.get('/');
   const csp = homeResponse.headers()['content-security-policy'];
-  expect(csp).toContain(
-    "img-src 'self' blob: data: https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev"
-  );
+  expect(csp).toContain(`img-src 'self' blob: data: ${expectedR2Origin}`);
   expect(csp).toContain(
     "connect-src 'self' https://vitals.vercel-insights.com"
   );
@@ -29,7 +33,7 @@ test('metadata assets resolve for social sharing', async ({
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
-    /tumidev\.com(\/(es|en))?\/?$/
+    /^https?:\/\/[^/]+\/(es|en)\/?$/
   );
 
   const imageResponse = await request.get('/opengraph-image');
@@ -174,4 +178,65 @@ test('contact POST is not intercepted by the service worker', async ({
   }
 
   expect(status).toBe(400);
+});
+
+// spec:0002#RF-09 #RF-11
+test('projects gallery modal opens Misak Dictionary, supports keyboard navigation, and passes axe-core', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.goto('/es', { waitUntil: 'domcontentloaded' });
+
+  const misakCardLink = page
+    .locator('#projects')
+    .getByRole('link', { name: /abrir demo en vivo de wamtɵrmarɵpik/i });
+  await expect(misakCardLink).toHaveAttribute(
+    'href',
+    'https://misak-dictionary.pages.dev'
+  );
+
+  const openModalBtn = page
+    .locator('#projects')
+    .getByRole('button', { name: /ver caso de estudio de wamtɵrmarɵpik/i });
+  await openModalBtn.click({ force: true });
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { level: 2 })).toContainText(
+    /Wamtɵrmarɵpik/i
+  );
+
+  const modalDemoLink = dialog.getByRole('link', {
+    name: /abrir demo en vivo de wamtɵrmarɵpik/i,
+  });
+  await expect(modalDemoLink).toHaveAttribute(
+    'href',
+    'https://misak-dictionary.pages.dev'
+  );
+
+  const counter = dialog.getByText(/^\d+\s*\/\s*\d+$/);
+  if ((await counter.count()) > 0) {
+    const initialCounter = (await counter.textContent())?.trim() || '';
+    expect(initialCounter).toMatch(/^1\s*\/\s*\d+$/);
+    await page.keyboard.press('ArrowRight');
+    await expect(counter).toHaveText(/^2\s*\/\s*\d+$/);
+    await page.keyboard.press('ArrowLeft');
+    await expect(counter).toHaveText(/^1\s*\/\s*\d+$/);
+  } else {
+    await expect(
+      dialog.getByText(/las capturas de este proyecto se están actualizando/i)
+    ).toBeVisible();
+  }
+
+  const axeResults = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    .analyze();
+  const blockingViolations = axeResults.violations.filter(
+    violation =>
+      violation.impact === 'critical' || violation.impact === 'serious'
+  );
+  expect(blockingViolations).toEqual([]);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });

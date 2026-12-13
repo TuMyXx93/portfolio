@@ -1,7 +1,7 @@
 # Especificación: Galería Dinámica Cloudflare R2 y Ficha Oficial Diccionario Cultural Misak
 
 **ID:** `0002`  
-**Estado:** `approved`  
+**Estado:** `implemented`  
 **Autor:** Tumidev  
 **Fecha:** 2026-12-13
 
@@ -159,17 +159,17 @@ export interface ProjectWithMedia extends ProjectDefinition {
 
 | Requisito | Test(s)                                                                                                                                     | Estado |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| RF-01     | `src/components/sections/__tests__/Projects.test.tsx`                                                                                       | ⏳     |
-| RF-02     | `src/lib/r2/__tests__/gallery.test.ts`                                                                                                      | ⏳     |
-| RF-03     | `src/lib/r2/__tests__/gallery.test.ts`                                                                                                      | ⏳     |
-| RF-04     | `src/lib/r2/__tests__/gallery.test.ts`                                                                                                      | ⏳     |
-| RF-05     | `src/lib/r2/__tests__/gallery.test.ts`                                                                                                      | ⏳     |
-| RF-06     | `src/lib/r2/__tests__/gallery.test.ts`                                                                                                      | ⏳     |
-| RF-07     | `e2e/smoke.spec.ts`                                                                                                                         | ⏳     |
-| RF-08     | `src/hooks/__tests__/usePWA.test.ts`                                                                                                        | ⏳     |
-| RF-09     | `src/components/sections/__tests__/ProjectDetailModal.test.tsx`, `e2e/smoke.spec.ts`                                                        | ⏳     |
-| RF-10     | `src/components/sections/__tests__/Projects.test.tsx`, `src/components/sections/__tests__/ProjectDetailModal.test.tsx`                      | ⏳     |
-| RF-11     | `src/components/sections/__tests__/Projects.test.tsx`, `src/components/sections/__tests__/ProjectDetailModal.test.tsx`, `e2e/smoke.spec.ts` | ⏳     |
+| RF-01     | `src/components/sections/__tests__/Projects.test.tsx`                                                                                       | ✅     |
+| RF-02     | `src/lib/r2/__tests__/gallery.test.ts`                                                                                                      | ✅     |
+| RF-03     | `src/lib/r2/__tests__/gallery.test.ts`                                                                                                      | ✅     |
+| RF-04     | `src/lib/r2/__tests__/gallery.test.ts`                                                                                                      | ✅     |
+| RF-05     | `src/lib/r2/__tests__/gallery.test.ts`                                                                                                      | ✅     |
+| RF-06     | `src/lib/r2/__tests__/gallery.test.ts`                                                                                                      | ✅     |
+| RF-07     | `e2e/smoke.spec.ts`                                                                                                                         | ✅     |
+| RF-08     | `src/hooks/__tests__/usePWA.test.ts`                                                                                                        | ✅     |
+| RF-09     | `src/components/sections/__tests__/ProjectDetailModal.test.tsx`, `e2e/smoke.spec.ts`                                                        | ✅     |
+| RF-10     | `src/components/sections/__tests__/Projects.test.tsx`, `src/components/sections/__tests__/ProjectDetailModal.test.tsx`                      | ✅     |
+| RF-11     | `src/components/sections/__tests__/Projects.test.tsx`, `src/components/sections/__tests__/ProjectDetailModal.test.tsx`, `e2e/smoke.spec.ts` | ✅     |
 
 ## 8. Notas de implementación
 
