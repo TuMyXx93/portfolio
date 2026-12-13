@@ -2,29 +2,106 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { ProjectWithMedia } from '@/types';
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { useTranslation } from '@/lib/i18n/useTranslation';
+import { useAdvancedAccessibility } from '@/contexts/AccessibilityContext';
 
 interface ProjectDetailModalProps {
   project: ProjectWithMedia | null;
   onClose: () => void;
 }
 
+type ViewportFilter = 'all' | 'desktop' | 'mobile';
+
 export const ProjectDetailModal = ({
   project,
   onClose,
 }: ProjectDetailModalProps) => {
   const { t, locale } = useTranslation();
-  const imagesList = project?.media ?? [];
+  const { state: a11yState } = useAdvancedAccessibility();
+  const shouldAnimate =
+    !a11yState.reducedMotion && !a11yState.reducedAnimations;
+
+  const allMedia = useMemo(() => project?.media ?? [], [project]);
+  const desktopCount = useMemo(
+    () => allMedia.filter(item => item.viewport === 'desktop').length,
+    [allMedia]
+  );
+  const mobileCount = useMemo(
+    () => allMedia.filter(item => item.viewport === 'mobile').length,
+    [allMedia]
+  );
+
+  const [viewportFilter, setViewportFilter] = useState<ViewportFilter>('all');
   const [activeImgIndex, setActiveImgIndex] = useState(0);
   const [prevProjectId, setPrevProjectId] = useState(project?.id);
+  const [isImageLoading, setIsImageLoading] = useState(false);
+  const [imageLoadError, setImageLoadError] = useState(false);
+  const [isZoomed, setIsZoomed] = useState(false);
+
   const modalRef = useRef<HTMLDivElement>(null);
+  const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const touchStartXRef = useRef<number | null>(null);
 
   if (project?.id !== prevProjectId) {
     setPrevProjectId(project?.id);
+    setViewportFilter('all');
     setActiveImgIndex(0);
+    setIsZoomed(false);
+    setImageLoadError(false);
+    setIsImageLoading(Boolean(project?.media?.length));
   }
+
+  const filteredMedia = useMemo(() => {
+    if (viewportFilter === 'all') return allMedia;
+    return allMedia.filter(item => item.viewport === viewportFilter);
+  }, [allMedia, viewportFilter]);
+
+  const safeIndex =
+    filteredMedia.length > 0
+      ? Math.min(activeImgIndex, filteredMedia.length - 1)
+      : 0;
+  const activeMedia = filteredMedia[safeIndex];
+
+  const selectIndex = useCallback(
+    (nextIndex: number) => {
+      if (filteredMedia.length === 0) return;
+      const normalized =
+        ((nextIndex % filteredMedia.length) + filteredMedia.length) %
+        filteredMedia.length;
+      setActiveImgIndex(normalized);
+      setImageLoadError(false);
+      setIsImageLoading(true);
+    },
+    [filteredMedia.length]
+  );
+
+  const goPrev = useCallback(() => {
+    selectIndex(safeIndex - 1);
+  }, [safeIndex, selectIndex]);
+
+  const goNext = useCallback(() => {
+    selectIndex(safeIndex + 1);
+  }, [safeIndex, selectIndex]);
+
+  const handleFilterChange = (nextFilter: ViewportFilter) => {
+    setViewportFilter(nextFilter);
+    setActiveImgIndex(0);
+    setImageLoadError(false);
+    setIsImageLoading(true);
+  };
+
+  useEffect(() => {
+    const activeThumb = thumbnailRefs.current[safeIndex];
+    if (activeThumb && typeof activeThumb.scrollIntoView === 'function') {
+      activeThumb.scrollIntoView({
+        behavior: shouldAnimate ? 'smooth' : 'auto',
+        block: 'nearest',
+        inline: 'center',
+      });
+    }
+  }, [safeIndex, shouldAnimate, viewportFilter]);
 
   useEffect(() => {
     if (!project) return;
@@ -46,9 +123,37 @@ export const ProjectDetailModal = ({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        if (isZoomed) {
+          setIsZoomed(false);
+        } else {
+          onClose();
+        }
         return;
       }
+
+      if (filteredMedia.length > 1) {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          goNext();
+          return;
+        }
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goPrev();
+          return;
+        }
+        if (e.key === 'Home') {
+          e.preventDefault();
+          selectIndex(0);
+          return;
+        }
+        if (e.key === 'End') {
+          e.preventDefault();
+          selectIndex(filteredMedia.length - 1);
+          return;
+        }
+      }
+
       if (e.key === 'Tab' && modalRef.current) {
         const focusable = Array.from(
           modalRef.current.querySelectorAll<HTMLElement>(
@@ -83,13 +188,40 @@ export const ProjectDetailModal = ({
       window.removeEventListener('keydown', handleKeyDown);
       previousFocus?.focus();
     };
-  }, [project, onClose]);
+  }, [
+    project,
+    onClose,
+    isZoomed,
+    filteredMedia.length,
+    goNext,
+    goPrev,
+    selectIndex,
+  ]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null || filteredMedia.length <= 1) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+    const deltaX = endX - touchStartXRef.current;
+    touchStartXRef.current = null;
+
+    if (deltaX <= -40) {
+      goNext();
+    } else if (deltaX >= 40) {
+      goPrev();
+    }
+  };
+
+  const hasBothViewports = desktopCount > 0 && mobileCount > 0;
 
   return (
     <AnimatePresence>
       {project && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 md:p-8"
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-title"
@@ -111,12 +243,13 @@ export const ProjectDetailModal = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-[#0d1c30] border border-white/15 rounded-2xl shadow-2xl p-6 md:p-8 z-10 custom-scrollbar text-white"
+            className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-[#0d1c30] border border-white/15 rounded-2xl shadow-2xl p-5 sm:p-6 md:p-8 z-10 custom-scrollbar text-white"
           >
             {/* Close Button */}
             <button
+              type="button"
               onClick={onClose}
-              className="absolute top-4 right-4 p-2 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none z-20"
+              className="absolute top-4 right-4 min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-300 hover:text-white bg-white/5 hover:bg-white/15 rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none z-20 cursor-pointer"
               aria-label={t('projects.modal.close')}
             >
               <svg
@@ -124,6 +257,7 @@ export const ProjectDetailModal = ({
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                aria-hidden="true"
               >
                 <path
                   strokeLinecap="round"
@@ -135,8 +269,8 @@ export const ProjectDetailModal = ({
             </button>
 
             {/* Header */}
-            <div className="mb-6">
-              <span className="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-full mb-2">
+            <div className="mb-5 pr-12">
+              <span className="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-full mb-2">
                 {t('projects.modal.caseStudy')}
               </span>
               <h2
@@ -147,48 +281,124 @@ export const ProjectDetailModal = ({
               </h2>
             </div>
 
-            {/* Image Preview / Slider */}
-            <div className="relative w-full aspect-video rounded-xl overflow-hidden mb-6 border border-white/10 shadow-lg bg-slate-950/90 group">
-              {imagesList.length > 0 && imagesList[activeImgIndex] ? (
-                <AnimatePresence mode="popLayout">
-                  <motion.div
-                    key={imagesList[activeImgIndex].url}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.4 }}
-                    className="absolute inset-0"
+            {/* Viewport Filters & Counter */}
+            {allMedia.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                {hasBothViewports ? (
+                  <div
+                    role="group"
+                    aria-label={t('projects.modal.thumbnailsLabel')}
+                    className="flex flex-wrap items-center gap-2"
+                  >
+                    {(
+                      [
+                        {
+                          id: 'all',
+                          label: t('projects.modal.filterAll', {
+                            count: String(allMedia.length),
+                          }),
+                        },
+                        {
+                          id: 'desktop',
+                          label: t('projects.modal.filterDesktop', {
+                            count: String(desktopCount),
+                          }),
+                        },
+                        {
+                          id: 'mobile',
+                          label: t('projects.modal.filterMobile', {
+                            count: String(mobileCount),
+                          }),
+                        },
+                      ] as const
+                    ).map(tab => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-pressed={viewportFilter === tab.id}
+                        onClick={() => handleFilterChange(tab.id)}
+                        className={`px-3.5 py-2 min-h-[44px] text-xs sm:text-sm font-medium rounded-full border transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none ${
+                          viewportFilter === tab.id
+                            ? 'bg-amber-400/20 text-amber-300 border-amber-400/50'
+                            : 'bg-white/5 text-gray-200 border-white/10 hover:bg-white/10'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div />
+                )}
+
+                {filteredMedia.length > 0 && (
+                  <span
+                    aria-live="polite"
+                    className="px-3 py-1.5 text-xs font-mono text-amber-300 bg-slate-950/70 border border-white/10 rounded-full"
+                  >
+                    {t('projects.modal.imageCounter', {
+                      current: String(safeIndex + 1),
+                      total: String(filteredMedia.length),
+                    })}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Stage Preview */}
+            <div
+              className="relative w-full h-[260px] sm:h-[360px] md:h-[420px] rounded-xl overflow-hidden mb-3 border border-white/10 shadow-lg bg-slate-950/90 flex items-center justify-center"
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+            >
+              {activeMedia && !imageLoadError ? (
+                <>
+                  {isImageLoading && (
+                    <div
+                      data-testid="gallery-skeleton"
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-slate-800/70 animate-pulse z-10"
+                    />
+                  )}
+                  <div
+                    className={`relative h-full w-full flex items-center justify-center ${
+                      activeMedia.viewport === 'mobile'
+                        ? 'max-w-[280px] sm:max-w-[320px] mx-auto py-2'
+                        : 'p-1'
+                    }`}
                   >
                     <Image
-                      src={imagesList[activeImgIndex].url}
-                      alt={imagesList[activeImgIndex].alt[locale]}
+                      key={activeMedia.url}
+                      src={activeMedia.url}
+                      alt={activeMedia.alt[locale]}
                       fill
                       className="object-contain"
-                      sizes="(max-width: 768px) 100vw, 800px"
+                      sizes="(max-width: 768px) 100vw, 880px"
+                      onLoad={() => setIsImageLoading(false)}
+                      onError={() => {
+                        setIsImageLoading(false);
+                        setImageLoadError(true);
+                      }}
                     />
-                  </motion.div>
-                </AnimatePresence>
+                  </div>
+                </>
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-gray-300">
+                <div className="px-6 text-center text-sm text-gray-300">
                   {t('projects.modal.emptyGallery')}
                 </div>
               )}
 
-              {imagesList.length > 1 && (
+              {/* Navigation & Zoom Buttons (>= 44x44px) */}
+              {filteredMedia.length > 1 && (
                 <>
                   <button
                     type="button"
-                    onClick={() =>
-                      setActiveImgIndex(
-                        prev =>
-                          (prev - 1 + imagesList.length) % imagesList.length
-                      )
-                    }
-                    className="absolute left-3 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-black/60 hover:bg-amber-400 hover:text-black text-white transition-colors backdrop-blur-xs z-20"
+                    onClick={goPrev}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-black/70 hover:bg-amber-400 hover:text-black text-white transition-colors backdrop-blur-xs z-20 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
                     aria-label={t('projects.modal.prevView')}
                   >
                     <svg
-                      className="w-4 h-4"
+                      className="w-5 h-5"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -204,14 +414,12 @@ export const ProjectDetailModal = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      setActiveImgIndex(prev => (prev + 1) % imagesList.length)
-                    }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-black/60 hover:bg-amber-400 hover:text-black text-white transition-colors backdrop-blur-xs z-20"
+                    onClick={goNext}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-black/70 hover:bg-amber-400 hover:text-black text-white transition-colors backdrop-blur-xs z-20 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
                     aria-label={t('projects.modal.nextView')}
                   >
                     <svg
-                      className="w-4 h-4"
+                      className="w-5 h-5"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -227,7 +435,118 @@ export const ProjectDetailModal = ({
                   </button>
                 </>
               )}
+
+              {activeMedia && !imageLoadError && (
+                <button
+                  type="button"
+                  onClick={() => setIsZoomed(true)}
+                  className="absolute bottom-3 right-3 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-black/70 hover:bg-amber-400 hover:text-black text-white transition-colors backdrop-blur-xs z-20 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
+                  aria-label={t('projects.modal.zoomIn')}
+                >
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14zm0-10v6m-3-3h6"
+                    />
+                  </svg>
+                </button>
+              )}
             </div>
+
+            {/* Active Caption */}
+            {activeMedia && (
+              <p className="text-xs sm:text-sm text-gray-300 mb-3 text-center">
+                {activeMedia.caption[locale]}
+              </p>
+            )}
+
+            {/* Horizontal Scrollable Thumbnail Strip */}
+            {filteredMedia.length > 1 && (
+              <div
+                role="region"
+                aria-label={t('projects.modal.thumbnailsLabel')}
+                className="flex items-center gap-2 overflow-x-auto pb-2 mb-6"
+              >
+                {filteredMedia.map((item, idx) => {
+                  const isActive = idx === safeIndex;
+                  return (
+                    <button
+                      key={item.key}
+                      ref={el => {
+                        thumbnailRefs.current[idx] = el;
+                      }}
+                      type="button"
+                      onClick={() => selectIndex(idx)}
+                      aria-current={isActive ? 'true' : undefined}
+                      aria-label={t('projects.modal.viewThumbnailAria', {
+                        index: String(idx + 1),
+                        label: item.caption[locale],
+                      })}
+                      className={`shrink-0 relative w-20 h-14 min-h-[44px] rounded-lg overflow-hidden border-2 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none ${
+                        isActive
+                          ? 'border-amber-400 ring-2 ring-amber-400/30'
+                          : 'border-white/15 opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      <Image
+                        src={item.url}
+                        alt=""
+                        fill
+                        loading="lazy"
+                        sizes="80px"
+                        className="object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Zoom Lightbox Overlay */}
+            {isZoomed && activeMedia && (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={activeMedia.alt[locale]}
+                className="fixed inset-0 z-[60] bg-black/95 flex flex-col items-center justify-center p-4 sm:p-8"
+              >
+                <div className="w-full max-w-6xl flex items-center justify-between mb-3">
+                  <span className="text-sm text-gray-200">
+                    {activeMedia.caption[locale]} (
+                    {t('projects.modal.imageCounter', {
+                      current: String(safeIndex + 1),
+                      total: String(filteredMedia.length),
+                    })}
+                    )
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsZoomed(false)}
+                    className="min-w-[44px] min-h-[44px] px-4 rounded-full bg-white/10 hover:bg-amber-400 hover:text-black text-white text-sm font-medium transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
+                    aria-label={t('projects.modal.zoomOut')}
+                  >
+                    {t('projects.modal.zoomOut')}
+                  </button>
+                </div>
+                <div className="relative w-full max-w-6xl h-[75vh]">
+                  <Image
+                    src={activeMedia.url}
+                    alt={activeMedia.alt[locale]}
+                    fill
+                    className="object-contain"
+                    sizes="100vw"
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Description */}
             <div className="mb-6">
@@ -295,7 +614,7 @@ export const ProjectDetailModal = ({
                   shape="pill"
                   href={project.github}
                   target="_blank"
-                  className="!text-gray-200 !border-white/25 hover:!border-amber-400 hover:!text-amber-300"
+                  className="!text-gray-200 !border-white/25 hover:!border-amber-400 hover:!text-amber-300 min-h-[44px]"
                   ariaLabel={t('projects.modal.githubAria', {
                     title: project.title[locale],
                   })}
@@ -310,6 +629,7 @@ export const ProjectDetailModal = ({
                   shape="pill"
                   href={project.demo}
                   target="_blank"
+                  className="min-h-[44px]"
                   ariaLabel={t('projects.modal.demoAria', {
                     title: project.title[locale],
                   })}
@@ -325,6 +645,7 @@ export const ProjectDetailModal = ({
                   href={project.downloadArtifact.url}
                   target="_blank"
                   download={project.downloadArtifact.fileName}
+                  className="min-h-[44px]"
                   ariaLabel={t('projects.modal.downloadApkAria', {
                     title: project.title[locale],
                   })}

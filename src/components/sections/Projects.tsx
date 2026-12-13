@@ -20,9 +20,14 @@ const ProjectCard = ({ project, index, onOpenDetails }: ProjectCardProps) => {
   const title = project.title[locale];
   const description = project.description[locale];
   const coverMedia = project.media[0];
+  const mediaCount = project.media.length;
+  const viewsBadge =
+    mediaCount === 1
+      ? t('projects.viewCountSingle')
+      : t('projects.viewsCount', { count: String(mediaCount) });
 
   return (
-    <motion.div
+    <motion.article
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
@@ -30,21 +35,44 @@ const ProjectCard = ({ project, index, onOpenDetails }: ProjectCardProps) => {
       className="group relative w-full mx-auto bg-slate-800/80 border border-white/10 hover:border-amber-400/40 rounded-2xl p-5 transition-colors duration-200 hover:ring-1 hover:ring-amber-400/30 flex flex-col justify-between"
     >
       <div>
-        <div className="relative w-full aspect-video rounded-xl overflow-hidden mb-4 border border-white/5 bg-slate-950/80">
+        <div className="relative w-full aspect-video rounded-xl overflow-hidden mb-4 border border-white/5 bg-slate-950/90">
           {coverMedia ? (
             <Image
               src={coverMedia.url}
               alt={coverMedia.alt[locale]}
               fill
               className="object-cover transition-transform duration-500 group-hover:scale-105"
-              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
             />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-gray-400">
-              {t('projects.noPreview')}
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center bg-gradient-to-br from-slate-900 to-slate-950">
+              <svg
+                className="w-8 h-8 text-amber-400/60"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+              <span className="text-xs sm:text-sm text-gray-300">
+                {t('projects.noPreview')}
+              </span>
             </div>
           )}
 
+          {mediaCount > 0 && (
+            <span className="absolute top-2.5 right-2.5 z-20 px-2.5 py-1 text-xs font-medium rounded-full bg-slate-950/85 text-amber-300 border border-amber-400/30 backdrop-blur-sm">
+              {viewsBadge}
+            </span>
+          )}
+
+          {/* Overlay accesible en hover, focus teclado o touch */}
           <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-xs z-10">
             <div className="flex flex-wrap items-center justify-center gap-3 p-2">
               <Button
@@ -53,6 +81,7 @@ const ProjectCard = ({ project, index, onOpenDetails }: ProjectCardProps) => {
                 shape="pill"
                 onClick={() => onOpenDetails(project)}
                 ariaLabel={t('projects.openDetailsAria', { title })}
+                className="min-h-[44px]"
               >
                 {t('projects.caseStudy')}
               </Button>
@@ -64,6 +93,7 @@ const ProjectCard = ({ project, index, onOpenDetails }: ProjectCardProps) => {
                   href={project.demo}
                   target="_blank"
                   ariaLabel={t('projects.demoAria', { title })}
+                  className="min-h-[44px]"
                 >
                   {t('projects.demo')}
                 </Button>
@@ -77,6 +107,7 @@ const ProjectCard = ({ project, index, onOpenDetails }: ProjectCardProps) => {
                   target="_blank"
                   download={project.downloadArtifact.fileName}
                   ariaLabel={t('projects.downloadApkAria', { title })}
+                  className="min-h-[44px]"
                 >
                   {t('projects.downloadApk')}
                 </Button>
@@ -84,6 +115,7 @@ const ProjectCard = ({ project, index, onOpenDetails }: ProjectCardProps) => {
             </div>
           </div>
         </div>
+
         <h3 className="text-lg md:text-xl font-bold mb-2 text-[#F7AB0A]">
           {title}
         </h3>
@@ -91,21 +123,24 @@ const ProjectCard = ({ project, index, onOpenDetails }: ProjectCardProps) => {
           {description}
         </p>
       </div>
-      <div className="flex flex-wrap gap-2 pt-2 border-t border-white/5">
-        {project.technologies.map(tech => (
-          <span
-            key={tech.name}
-            className="px-2.5 py-1 text-xs md:text-sm rounded-full bg-white/5 border border-white/10 text-gray-200 transition-all duration-200 hover:scale-105 hover:bg-white/10 hover:border-amber-400/30 cursor-default flex items-center gap-1.5"
-          >
+
+      <div className="space-y-3 pt-2 border-t border-white/5">
+        <div className="flex flex-wrap gap-2">
+          {project.technologies.map(tech => (
             <span
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ backgroundColor: tech.color || '#F7AB0A' }}
-            />
-            {tech.name}
-          </span>
-        ))}
+              key={tech.name}
+              className="px-2.5 py-1 text-xs md:text-sm rounded-full bg-white/5 border border-white/10 text-gray-200 transition-all duration-200 hover:scale-105 hover:bg-white/10 hover:border-amber-400/30 cursor-default flex items-center gap-1.5"
+            >
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: tech.color || '#F7AB0A' }}
+              />
+              {tech.name}
+            </span>
+          ))}
+        </div>
       </div>
-    </motion.div>
+    </motion.article>
   );
 };
 
@@ -155,15 +190,20 @@ export const Projects = ({ projects }: ProjectsProps) => {
       title={t('projects.title')}
       className="py-16 md:py-20 lg:py-24 px-4"
     >
+      {/* Controles de Filtro y Búsqueda */}
       <div className="max-w-7xl mx-auto mt-8 mb-10 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div
+          role="group"
+          aria-label={t('projects.title')}
+          className="flex flex-wrap items-center justify-center gap-2"
+        >
           {categories.map(cat => (
             <button
               key={cat.id}
               type="button"
               aria-pressed={selectedCategory === cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-4 py-2 text-sm font-medium rounded-full transition-all duration-200 border ${
+              className={`px-4 py-2 min-h-[44px] text-sm font-medium rounded-full transition-all duration-200 border cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                 selectedCategory === cat.id
                   ? 'bg-amber-400/20 text-amber-300 border-amber-400/50 shadow-[0_0_15px_rgba(247,171,10,0.2)]'
                   : 'bg-white/5 text-gray-300 border-white/10 hover:bg-white/10 hover:border-white/20'
@@ -185,10 +225,10 @@ export const Projects = ({ projects }: ProjectsProps) => {
             onChange={e => setSearchQuery(e.target.value)}
             placeholder={t('projects.searchPlaceholder')}
             aria-label={t('projects.searchLabel')}
-            className="w-full px-4 py-2 pl-10 text-sm bg-white/5 border border-white/10 rounded-full text-white placeholder-gray-400 focus:outline-none focus:border-amber-400/50 focus:ring-1 focus:ring-amber-400/30 transition-colors"
+            className="w-full min-h-[44px] px-4 py-2 pl-10 text-sm bg-white/5 border border-white/10 rounded-full text-white placeholder-gray-400 focus:outline-none focus:border-amber-400/50 focus:ring-2 focus:ring-amber-400/30 transition-colors"
           />
           <svg
-            className="w-4 h-4 text-gray-400 absolute left-3.5 top-3"
+            className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5 pointer-events-none"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -204,6 +244,7 @@ export const Projects = ({ projects }: ProjectsProps) => {
         </div>
       </div>
 
+      {/* Grid de Proyectos Filtrados */}
       <motion.div
         layout
         className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 md:gap-8 max-w-7xl mx-auto"
@@ -224,7 +265,7 @@ export const Projects = ({ projects }: ProjectsProps) => {
         <div
           role="status"
           aria-live="polite"
-          className="text-center py-12 text-gray-400 text-base"
+          className="text-center py-12 text-gray-300 text-base"
         >
           {t('projects.noResults')}
         </div>
