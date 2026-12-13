@@ -17,8 +17,7 @@ export const TypewriterEffect = ({
   fadeDuration = 400,
 }: TypewriterEffectProps) => {
   const { state } = useAdvancedAccessibility();
-  const shouldAnimate =
-    !state.reducedMotion && !state.reducedAnimations && phrases.length > 0;
+  const shouldAnimate = !state.reducedMotion && phrases.length > 0;
 
   // Seed initial text with phrases[0] so SSR and first paint always expose a readable H1.
   const [display, setDisplay] = useState(() => phrases[0] ?? '');

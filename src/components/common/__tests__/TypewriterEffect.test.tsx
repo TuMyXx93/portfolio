@@ -18,13 +18,8 @@ jest.mock('framer-motion', () => ({
 
 const mockAccessibilityState = {
   reducedMotion: false,
-  reducedAnimations: false,
   highContrast: false,
-  fontSize: 1,
-  screenReader: false,
-  keyboardNavigation: false,
-  readingMode: false,
-  announcements: [],
+  announcements: true,
 };
 
 jest.mock('@/contexts/AccessibilityContext', () => ({
@@ -55,7 +50,6 @@ describe('TypewriterEffect', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     mockAccessibilityState.reducedMotion = false;
-    mockAccessibilityState.reducedAnimations = false;
   });
 
   afterEach(() => {
@@ -133,12 +127,6 @@ describe('TypewriterEffect', () => {
 
   test('shows static first phrase when reducedMotion is enabled', () => {
     mockAccessibilityState.reducedMotion = true;
-    renderWithProps();
-    expect(screen.getByText('Hello')).toBeInTheDocument();
-  });
-
-  test('shows static first phrase when reducedAnimations is enabled', () => {
-    mockAccessibilityState.reducedAnimations = true;
     renderWithProps();
     expect(screen.getByText('Hello')).toBeInTheDocument();
   });

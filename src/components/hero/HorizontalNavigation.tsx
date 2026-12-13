@@ -16,7 +16,7 @@ export const HorizontalNavigation = () => {
   const { state, announceToScreenReader } = useAdvancedAccessibility();
 
   // Respetar preferencias de reducción de movimiento
-  const shouldAnimate = !state.reducedMotion && !state.reducedAnimations;
+  const shouldAnimate = !state.reducedMotion;
 
   const handleNavigation = (section: string, label: string) => {
     const target = document.getElementById(section);
@@ -59,15 +59,7 @@ export const HorizontalNavigation = () => {
           <button
             key={item.key}
             onClick={() => handleNavigation(item.key, label)}
-            className={`
-              group relative px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 rounded-full border border-amber-400/30 text-amber-400 
-              hover:bg-amber-400 hover:text-slate-900 hover:scale-105 active:scale-95
-              focus:bg-amber-400 focus:text-slate-900 focus:outline-none 
-              focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-slate-900
-              transition-all duration-200 text-xs sm:text-sm md:text-base font-medium overflow-hidden
-              min-h-[40px] sm:min-h-[44px] cursor-pointer nav-btn-ripple nav-btn-accent
-              ${state.enhancedFocus ? 'ring-2 ring-offset-2 ring-offset-slate-900' : ''}
-            `}
+            className="group relative px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 rounded-full border border-amber-400/30 text-amber-400 hover:bg-amber-400 hover:text-slate-900 hover:scale-105 active:scale-95 focus:bg-amber-400 focus:text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-slate-900 transition-all duration-200 text-xs sm:text-sm md:text-base font-medium overflow-hidden min-h-[40px] sm:min-h-[44px] cursor-pointer nav-btn-ripple nav-btn-accent"
             aria-label={t('nav.goToSection', { section: label })}
           >
             {/* Contenido del botón */}

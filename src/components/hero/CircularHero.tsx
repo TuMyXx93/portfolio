@@ -14,7 +14,7 @@ export const CircularHero = () => {
   const { state } = useAdvancedAccessibility();
 
   // Respetar preferencias de reducción de movimiento
-  const shouldAnimate = !state.reducedMotion && !state.reducedAnimations;
+  const shouldAnimate = !state.reducedMotion;
 
   const containerVariants = {
     hidden: { opacity: 0 },

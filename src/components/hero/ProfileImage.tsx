@@ -10,7 +10,7 @@ export const ProfileImage = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   // Respetar preferencias de reducción de movimiento
-  const shouldAnimate = !state.reducedMotion && !state.reducedAnimations;
+  const shouldAnimate = !state.reducedMotion;
 
   useEffect(() => {
     if (!shouldAnimate || PROFILE_IMAGES.length <= 1) return;

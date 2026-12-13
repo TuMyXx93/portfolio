@@ -99,18 +99,9 @@ function ThemeAndAccessibilityScript() {
               // mismatches between server-rendered and client-rendered HTML.
               var accessibilityPrefs = JSON.parse(localStorage.getItem('accessibility-preferences') || '{}');
 
-              // Apply accessibility classes
+              // Apply persisted OS/user accessibility modes before hydration
               if (accessibilityPrefs.highContrast) document.documentElement.classList.add('high-contrast');
               if (accessibilityPrefs.reducedMotion) document.documentElement.classList.add('reduced-motion');
-              if (accessibilityPrefs.focusVisible) document.documentElement.classList.add('focus-visible');
-              if (accessibilityPrefs.keyboardNavigation) document.documentElement.classList.add('keyboard-navigation');
-              if (accessibilityPrefs.readingMode) document.documentElement.classList.add('reading-mode');
-              if (accessibilityPrefs.reducedComplexity) document.documentElement.classList.add('reduced-complexity');
-              if (accessibilityPrefs.enhancedFocus) document.documentElement.classList.add('enhanced-focus');
-              if (accessibilityPrefs.fontSize) document.documentElement.classList.add('font-size-' + accessibilityPrefs.fontSize);
-              if (accessibilityPrefs.colorBlindMode && accessibilityPrefs.colorBlindMode !== 'none') {
-                document.documentElement.classList.add('color-blind-' + accessibilityPrefs.colorBlindMode);
-              }
             } catch (e) {}
           })();
         `,
