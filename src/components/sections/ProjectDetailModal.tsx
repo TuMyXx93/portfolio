@@ -2,13 +2,22 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { ProjectWithMedia } from '@/types';
 import Image from 'next/image';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/common/Button';
 import { useTranslation } from '@/lib/i18n/useTranslation';
 import { useAdvancedAccessibility } from '@/contexts/AccessibilityContext';
 
 const SLIDESHOW_INTERVAL_MS = 4000;
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface ProjectDetailModalProps {
   project: ProjectWithMedia | null;
@@ -39,15 +48,23 @@ export const ProjectDetailModal = ({
   const [viewportFilter, setViewportFilter] = useState<ViewportFilter>('all');
   const [activeImgIndex, setActiveImgIndex] = useState(0);
   const [prevProjectId, setPrevProjectId] = useState(project?.id);
-  const [isImageLoading, setIsImageLoading] = useState(false);
+  const [loadedUrls, setLoadedUrls] = useState<Set<string>>(() => new Set());
   const [imageLoadError, setImageLoadError] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
 
   const modalRef = useRef<HTMLDivElement>(null);
+  const zoomDialogRef = useRef<HTMLDivElement>(null);
   const zoomCloseRef = useRef<HTMLButtonElement>(null);
+  const zoomTriggerFocusRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasZoomedRef = useRef(false);
   const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const touchStartXRef = useRef<number | null>(null);
+  const touchGestureRef = useRef<{
+    x: number;
+    y: number;
+    multiTouch: boolean;
+  } | null>(null);
 
   if (project?.id !== prevProjectId) {
     setPrevProjectId(project?.id);
@@ -56,7 +73,6 @@ export const ProjectDetailModal = ({
     setIsZoomed(false);
     setIsPlaying(false);
     setImageLoadError(false);
-    setIsImageLoading(Boolean(project?.media?.length));
   }
 
   const filteredMedia = useMemo(() => {
@@ -64,13 +80,25 @@ export const ProjectDetailModal = ({
     return allMedia.filter(item => item.viewport === viewportFilter);
   }, [allMedia, viewportFilter]);
 
+  const isOpen = Boolean(project);
   const safeIndex =
     filteredMedia.length > 0
       ? Math.min(activeImgIndex, filteredMedia.length - 1)
       : 0;
   const activeMedia = filteredMedia[safeIndex];
+  const isImageLoading =
+    Boolean(activeMedia) && !imageLoadError && !loadedUrls.has(activeMedia.url);
   const isSlideshowPlaying =
-    Boolean(project) && isPlaying && filteredMedia.length > 1 && !isZoomed;
+    isOpen && isPlaying && filteredMedia.length > 1 && !isZoomed;
+
+  const markUrlLoaded = useCallback((url: string) => {
+    setLoadedUrls(prev => {
+      if (prev.has(url)) return prev;
+      const next = new Set(prev);
+      next.add(url);
+      return next;
+    });
+  }, []);
 
   const selectIndex = useCallback(
     (nextIndex: number) => {
@@ -79,11 +107,13 @@ export const ProjectDetailModal = ({
         ((nextIndex % filteredMedia.length) + filteredMedia.length) %
         filteredMedia.length;
       setIsPlaying(false);
+      if (normalized === safeIndex) {
+        return;
+      }
       setActiveImgIndex(normalized);
       setImageLoadError(false);
-      setIsImageLoading(true);
     },
-    [filteredMedia.length]
+    [filteredMedia.length, safeIndex]
   );
 
   const goPrev = useCallback(() => {
@@ -99,7 +129,6 @@ export const ProjectDetailModal = ({
     setViewportFilter(nextFilter);
     setActiveImgIndex(0);
     setImageLoadError(false);
-    setIsImageLoading(true);
   };
 
   useEffect(() => {
@@ -123,15 +152,20 @@ export const ProjectDetailModal = ({
     }
   }, [safeIndex, shouldAnimate, viewportFilter]);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (isZoomed) {
+      wasZoomedRef.current = true;
       zoomCloseRef.current?.focus();
+    } else if (wasZoomedRef.current) {
+      wasZoomedRef.current = false;
+      zoomTriggerFocusRef.current?.focus();
     }
   }, [isZoomed]);
 
+  // Efecto 1: ciclo de vida del modal (scroll lock, foco inicial y restauración al cerrar)
   useEffect(() => {
-    if (!project) return;
-    const previousFocus = document.activeElement as HTMLElement | null;
+    if (!isOpen) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
     document.body.style.overflow = 'hidden';
 
     const focusTimer = requestAnimationFrame(() => {
@@ -146,6 +180,17 @@ export const ProjectDetailModal = ({
         container.focus();
       }
     });
+
+    return () => {
+      cancelAnimationFrame(focusTimer);
+      document.body.style.overflow = '';
+      previousFocusRef.current?.focus();
+    };
+  }, [isOpen]);
+
+  // Efecto 2: atajos de teclado y focus-trap sobre el diálogo activo (modal o Lightbox)
+  useEffect(() => {
+    if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -181,48 +226,50 @@ export const ProjectDetailModal = ({
       }
 
       if (e.key === 'Tab') {
-        if (isZoomed) {
+        const activeContainer = isZoomed
+          ? zoomDialogRef.current
+          : modalRef.current;
+        if (!activeContainer) return;
+
+        const focusable = Array.from(
+          activeContainer.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) {
           e.preventDefault();
-          zoomCloseRef.current?.focus();
           return;
         }
-        if (modalRef.current) {
-          const focusable = Array.from(
-            modalRef.current.querySelectorAll<HTMLElement>(
-              'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-            )
-          );
-          if (focusable.length === 0) {
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const activeElement = document.activeElement as HTMLElement | null;
+        const isFocusInside = activeElement
+          ? activeContainer.contains(activeElement)
+          : false;
+
+        if (e.shiftKey) {
+          if (
+            !isFocusInside ||
+            activeElement === first ||
+            activeElement === activeContainer
+          ) {
             e.preventDefault();
-            return;
+            last.focus();
           }
-          const first = focusable[0];
-          const last = focusable[focusable.length - 1];
-          if (e.shiftKey) {
-            if (
-              document.activeElement === first ||
-              document.activeElement === modalRef.current
-            ) {
-              e.preventDefault();
-              last.focus();
-            }
-          } else if (document.activeElement === last) {
-            e.preventDefault();
-            first.focus();
-          }
+        } else if (!isFocusInside || activeElement === last) {
+          e.preventDefault();
+          first.focus();
         }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      cancelAnimationFrame(focusTimer);
-      document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
-      previousFocus?.focus();
     };
   }, [
-    project,
+    isOpen,
     onClose,
     isZoomed,
     filteredMedia.length,
@@ -232,21 +279,63 @@ export const ProjectDetailModal = ({
   ]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+    if (e.touches.length > 1) {
+      touchGestureRef.current = { x: 0, y: 0, multiTouch: true };
+      return;
+    }
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchGestureRef.current = {
+      x: touch.clientX ?? 0,
+      y: touch.clientY ?? 0,
+      multiTouch: false,
+    };
   };
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartXRef.current === null || filteredMedia.length <= 1) return;
-    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
-    const deltaX = endX - touchStartXRef.current;
-    touchStartXRef.current = null;
-
-    if (deltaX <= -40) {
-      goNext();
-    } else if (deltaX >= 40) {
-      goPrev();
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length > 1 && touchGestureRef.current) {
+      touchGestureRef.current.multiTouch = true;
     }
   };
+
+  const createTouchEndHandler =
+    (allowEdgeTap: boolean) => (e: React.TouchEvent<HTMLDivElement>) => {
+      const gesture = touchGestureRef.current;
+      touchGestureRef.current = null;
+      if (!gesture || gesture.multiTouch || filteredMedia.length <= 1) return;
+
+      const viewportScale = window.visualViewport?.scale ?? 1;
+      if (viewportScale > 1.05) return;
+
+      const touch = e.changedTouches[0];
+      if (!touch) return;
+
+      const dx = (touch.clientX ?? 0) - gesture.x;
+      const dy = (touch.clientY ?? 0) - gesture.y;
+
+      if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx < 0) {
+          goNext();
+        } else {
+          goPrev();
+        }
+        return;
+      }
+
+      if (allowEdgeTap && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('button, a')) return;
+
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const relX = (touch.clientX - rect.left) / rect.width;
+        if (relX <= 0.25) {
+          goPrev();
+        } else if (relX >= 0.75) {
+          goNext();
+        }
+      }
+    };
 
   const hasBothViewports = desktopCount > 0 && mobileCount > 0;
 
@@ -276,6 +365,7 @@ export const ProjectDetailModal = ({
           <motion.div
             ref={modalRef}
             tabIndex={-1}
+            aria-hidden={isZoomed || undefined}
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -306,13 +396,10 @@ export const ProjectDetailModal = ({
             </button>
 
             {/* Header */}
-            <div className="mb-5 pr-12">
-              <span className="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-full mb-2">
-                {t('projects.modal.caseStudy')}
-              </span>
+            <div className="mb-4 pr-12">
               <h2
                 id="modal-title"
-                className="text-2xl md:text-3xl font-bold text-white"
+                className="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-snug"
               >
                 {project.title[locale]}
               </h2>
@@ -324,7 +411,7 @@ export const ProjectDetailModal = ({
                 {hasBothViewports ? (
                   <div
                     role="group"
-                    aria-label={t('projects.modal.thumbnailsLabel')}
+                    aria-label={t('projects.modal.viewportFilterLabel')}
                     className="flex flex-wrap items-center gap-2"
                   >
                     {(
@@ -430,8 +517,10 @@ export const ProjectDetailModal = ({
             {/* Stage Preview */}
             <div
               className="relative w-full h-[260px] sm:h-[360px] md:h-[420px] rounded-xl overflow-hidden mb-3 border border-white/10 shadow-lg bg-slate-950/90 flex items-center justify-center"
+              style={{ touchAction: 'pan-y pinch-zoom' }}
               onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={createTouchEndHandler(false)}
             >
               {activeMedia && !imageLoadError ? (
                 <>
@@ -454,11 +543,11 @@ export const ProjectDetailModal = ({
                       src={activeMedia.url}
                       alt={activeMedia.alt[locale]}
                       fill
+                      loading="eager"
                       className="object-contain"
                       sizes="(max-width: 768px) 100vw, 880px"
-                      onLoad={() => setIsImageLoading(false)}
+                      onLoad={() => markUrlLoaded(activeMedia.url)}
                       onError={() => {
-                        setIsImageLoading(false);
                         setImageLoadError(true);
                       }}
                     />
@@ -521,7 +610,9 @@ export const ProjectDetailModal = ({
               {activeMedia && !imageLoadError && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={e => {
+                    zoomTriggerFocusRef.current = e.currentTarget;
+                    e.currentTarget.blur();
                     setIsPlaying(false);
                     setIsZoomed(true);
                   }}
@@ -558,7 +649,7 @@ export const ProjectDetailModal = ({
               <div
                 role="region"
                 aria-label={t('projects.modal.thumbnailsLabel')}
-                className="flex items-center gap-2 overflow-x-auto pb-2 mb-6"
+                className="flex items-center gap-2 overflow-x-auto pb-2 mb-6 custom-scrollbar"
               >
                 {filteredMedia.map((item, idx) => {
                   const isActive = idx === safeIndex;
@@ -706,39 +797,166 @@ export const ProjectDetailModal = ({
           {/* Zoom Lightbox Overlay */}
           {isZoomed && activeMedia && (
             <div
+              ref={zoomDialogRef}
+              data-testid="zoom-lightbox"
               role="dialog"
               aria-modal="true"
               aria-label={activeMedia.alt[locale]}
-              className="fixed inset-0 z-[110] bg-black/95 flex flex-col items-center justify-center p-4 sm:p-8"
+              className="fixed inset-0 z-[110] h-dvh w-full bg-[#050b14] flex flex-col"
             >
-              <div className="w-full max-w-6xl flex items-center justify-between mb-3">
-                <span className="text-sm text-gray-200">
-                  {activeMedia.caption[locale]} (
-                  {t('projects.modal.imageCounter', {
-                    current: String(safeIndex + 1),
-                    total: String(filteredMedia.length),
-                  })}
-                  )
+              {/* Compact Mobile/Desktop Lightbox Header */}
+              <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-slate-950">
+                <span className="min-w-0 flex-1 truncate text-xs sm:text-sm text-gray-200">
+                  {activeMedia.caption[locale]}
                 </span>
                 <button
                   ref={zoomCloseRef}
                   type="button"
                   onClick={() => setIsZoomed(false)}
-                  className="min-w-[44px] min-h-[44px] px-4 rounded-full bg-white/10 hover:bg-amber-400 hover:text-black text-white text-sm font-medium transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
+                  className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 min-w-[44px] min-h-[44px] px-3.5 rounded-full bg-white/10 hover:bg-amber-400 hover:text-black text-white text-sm font-medium transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
                   aria-label={t('projects.modal.zoomOut')}
                 >
-                  {t('projects.modal.zoomOut')}
+                  <span aria-hidden="true">×</span>
+                  <span>{t('projects.modal.closeCompact')}</span>
                 </button>
               </div>
-              <div className="relative w-full max-w-6xl h-[75vh]">
-                <Image
-                  src={activeMedia.url}
-                  alt={activeMedia.alt[locale]}
-                  fill
-                  className="object-contain"
-                  sizes="100vw"
-                />
+
+              {/* Central Interactive Lightbox Stage */}
+              <div
+                data-testid="zoom-lightbox-stage"
+                className="relative flex-1 min-h-0 w-full flex items-center justify-center p-2 sm:p-6"
+                style={{ touchAction: 'pan-y pinch-zoom' }}
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={createTouchEndHandler(true)}
+              >
+                <div className="relative w-full h-full max-w-6xl">
+                  <Image
+                    key={activeMedia.url}
+                    src={activeMedia.url}
+                    alt={activeMedia.alt[locale]}
+                    fill
+                    loading="eager"
+                    className="object-contain select-none"
+                    sizes="100vw"
+                  />
+                </div>
+
+                {filteredMedia.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={goPrev}
+                      className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] items-center justify-center rounded-full bg-black/75 hover:bg-amber-400 hover:text-black text-white border border-white/15 transition-colors z-20 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
+                      aria-label={t('projects.modal.prevView')}
+                    >
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2.5}
+                          d="M15 19l-7-7 7-7"
+                        />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={goNext}
+                      className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] items-center justify-center rounded-full bg-black/75 hover:bg-amber-400 hover:text-black text-white border border-white/15 transition-colors z-20 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
+                      aria-label={t('projects.modal.nextView')}
+                    >
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2.5}
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
+                    </button>
+                  </>
+                )}
               </div>
+
+              {/* Fixed Touch-Ergonomic Bottom Bar */}
+              {filteredMedia.length > 0 && (
+                <div className="shrink-0 flex items-center justify-center gap-4 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-slate-950">
+                  {filteredMedia.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={goPrev}
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/10 hover:bg-amber-400 hover:text-black text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
+                      aria-label={t('projects.modal.prevView')}
+                    >
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2.5}
+                          d="M15 19l-7-7 7-7"
+                        />
+                      </svg>
+                    </button>
+                  )}
+
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                    className="px-3.5 py-1.5 text-xs sm:text-sm font-mono text-amber-300 bg-slate-900 border border-white/10 rounded-full"
+                  >
+                    {t('projects.modal.imageCounter', {
+                      current: String(safeIndex + 1),
+                      total: String(filteredMedia.length),
+                    })}
+                    <span className="sr-only">
+                      {` — ${activeMedia.caption[locale]}`}
+                    </span>
+                  </span>
+
+                  {filteredMedia.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={goNext}
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/10 hover:bg-amber-400 hover:text-black text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
+                      aria-label={t('projects.modal.nextView')}
+                    >
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2.5}
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

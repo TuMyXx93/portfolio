@@ -64,3 +64,11 @@ export interface Skill {
   category: 'languages' | 'frameworks' | 'databases' | 'ai_tools';
   badge?: string;
 }
+
+export interface ExperienceItem {
+  date: LocalizedText;
+  title: LocalizedText;
+  company: LocalizedText;
+  description: LocalizedText;
+  technologies: string[];
+}

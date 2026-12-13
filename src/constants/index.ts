@@ -1,4 +1,4 @@
-import { ProjectDefinition, Skill } from '@/types';
+import { ExperienceItem, ProjectDefinition, Skill } from '@/types';
 
 export const PROJECTS: ProjectDefinition[] = [
   {
@@ -226,13 +226,24 @@ export const NAVIGATION_LINKS = [
   { title: 'Contacto', href: '#contact' },
 ];
 
-export const EXPERIENCE_ITEMS = [
+export const EXPERIENCE_ITEMS: ExperienceItem[] = [
   {
-    date: '2026 - Presente',
-    title: 'Desarrollador Lead & Arquitecto de Software',
-    company: 'TumiSuite ERP & POS System',
-    description:
-      'Diseño y desarrollo de plataforma integral de gestión empresarial ERP y Punto de Venta (POS) en arquitectura Monorepo enterprise (Fastify, React 19, Tailwind v4, Prisma ORM, Redis y BullMQ).',
+    date: {
+      es: '2026 - Presente',
+      en: '2026 - Present',
+    },
+    title: {
+      es: 'Desarrollador Lead & Arquitecto de Software',
+      en: 'Lead Developer & Software Architect',
+    },
+    company: {
+      es: 'TumiSuite ERP & POS System',
+      en: 'TumiSuite ERP & POS System',
+    },
+    description: {
+      es: 'Diseño y desarrollo de plataforma integral de gestión empresarial ERP y Punto de Venta (POS) en arquitectura Monorepo enterprise (Fastify, React 19, Tailwind v4, Prisma ORM, Redis y BullMQ).',
+      en: 'Design and development of a comprehensive ERP and Point-of-Sale (POS) business management platform built on an enterprise Monorepo architecture (Fastify, React 19, Tailwind v4, Prisma ORM, Redis, and BullMQ).',
+    },
     technologies: [
       'Fastify',
       'React 19',
@@ -243,26 +254,48 @@ export const EXPERIENCE_ITEMS = [
     ],
   },
   {
-    date: '2025',
-    title: 'Desarrollador Full Stack PWA',
-    company: 'Diccionario Cultural Misak',
-    description:
-      'Desarrollo de plataforma PWA de preservación cultural digital para el idioma Namtrik. Arquitectura desacoplada en React 19 + PWA con microservicios en Fastify, PostgreSQL y suite de pruebas automatizadas.',
+    date: {
+      es: '2025 - Presente',
+      en: '2025 - Present',
+    },
+    title: {
+      es: 'Desarrollador Full Stack PWA',
+      en: 'Full Stack PWA Developer',
+    },
+    company: {
+      es: 'Diccionario Cultural Misak',
+      en: 'Misak Cultural Dictionary',
+    },
+    description: {
+      es: 'Diseño y desarrollo de Wamtɵrmarɵpik, plataforma web progresiva (PWA) bilingüe Namtrik–Castellano para la preservación lingüística del Pueblo Misak. Arquitectura desacoplada bajo Clean Architecture y SDD con React 19, Tailwind CSS 4, API en Fastify, Prisma y PostgreSQL (pgvector), panel editorial RBAC y accesibilidad WCAG 2.2 AA.',
+      en: 'Design and development of Wamtɵrmarɵpik, a bilingual Namtrik–Spanish Progressive Web App (PWA) for the linguistic preservation of the Misak People. Decoupled Clean Architecture and SDD platform built with React 19, Tailwind CSS 4, Fastify, Prisma, and PostgreSQL (pgvector) API, RBAC editorial dashboard, and WCAG 2.2 AA accessibility.',
+    },
     technologies: [
-      'React 19 PWA',
-      'Fastify',
+      'React 19',
       'TypeScript',
+      'Tailwind CSS 4',
+      'Fastify',
       'Prisma',
       'PostgreSQL',
-      'Vite',
     ],
   },
   {
-    date: '2024 - 2025',
-    title: 'Desarrollador Móvil',
-    company: 'Tsatsɵ Musik App',
-    description:
-      'Creación de aplicación móvil educativa e interactiva en Flutter para la enseñanza y revitalización del idioma Namtrik (Pueblo Misak). Implementación de 6 módulos pedagógicos, motor de audio nativo y almacenamiento NoSQL persistente.',
+    date: {
+      es: '2024 - 2025',
+      en: '2024 - 2025',
+    },
+    title: {
+      es: 'Desarrollador Móvil',
+      en: 'Mobile Developer',
+    },
+    company: {
+      es: 'Tsatsɵ Musik App',
+      en: 'Tsatsɵ Musik App',
+    },
+    description: {
+      es: 'Creación de aplicación móvil educativa e interactiva en Flutter para la enseñanza y revitalización del idioma Namtrik (Pueblo Misak). Implementación de 6 módulos pedagógicos, motor de audio nativo y almacenamiento NoSQL persistente.',
+      en: 'Development of an interactive educational mobile app in Flutter for teaching and revitalizing the Namtrik language (Misak People). Implemented 6 learning modules, native audio playback, and persistent Hive NoSQL storage.',
+    },
     technologies: [
       'Flutter 3',
       'Dart',
@@ -273,11 +306,22 @@ export const EXPERIENCE_ITEMS = [
     ],
   },
   {
-    date: '2023 - Presente',
-    title: 'Desarrollador Full Stack & Creador del Portfolio',
-    company: 'Portfolio Enterprise',
-    description:
-      'Ingeniería, evolución continua y optimización de rendimiento de portfolio web enterprise de alto impacto, implementado con Next.js 16 App Router, TypeScript, Tailwind CSS y almacenamiento CDN en Cloudflare R2.',
+    date: {
+      es: '2023 - Presente',
+      en: '2023 - Present',
+    },
+    title: {
+      es: 'Desarrollador Full Stack & Creador del Portfolio',
+      en: 'Full Stack Developer & Portfolio Creator',
+    },
+    company: {
+      es: 'Portfolio Enterprise',
+      en: 'Portfolio Enterprise',
+    },
+    description: {
+      es: 'Ingeniería, evolución continua y optimización de rendimiento de portfolio web enterprise de alto impacto, implementado con Next.js 16 App Router, TypeScript, Tailwind CSS y almacenamiento CDN en Cloudflare R2.',
+      en: 'Engineering, continuous evolution, and performance optimization of a high-impact enterprise web portfolio built with Next.js 16 App Router, TypeScript, Tailwind CSS, and Cloudflare R2 CDN storage.',
+    },
     technologies: [
       'Next.js 16',
       'TypeScript',

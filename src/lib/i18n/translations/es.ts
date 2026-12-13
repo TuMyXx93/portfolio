@@ -105,7 +105,6 @@ export const es: Translation = {
       mobile: 'Móvil',
     },
     modal: {
-      caseStudy: 'Caso de Estudio Técnico',
       overview: 'Descripción General',
       architecture: 'Arquitectura & Retos Técnicos',
       keyTech: 'Tecnologías Clave',
@@ -116,8 +115,10 @@ export const es: Translation = {
       downloadApk: 'Descargar APK',
       downloadApkAria: 'Descargar instalador APK de {{title}}',
       close: 'Cerrar modal',
+      closeCompact: 'Cerrar',
       prevView: 'Vista anterior',
       nextView: 'Vista siguiente',
+      viewportFilterLabel: 'Filtrar evidencias por vista',
       filterAll: 'Todas ({{count}})',
       filterDesktop: 'Escritorio ({{count}})',
       filterMobile: 'Móvil ({{count}})',
@@ -132,8 +133,6 @@ export const es: Translation = {
         'Las capturas de este proyecto se están actualizando y estarán disponibles pronto.',
       thumbnailsLabel: 'Miniaturas de evidencias del proyecto',
       viewThumbnailAria: 'Ver evidencia {{index}}: {{label}}',
-      keyboardHint:
-        'Usa las flechas izquierda y derecha para navegar entre capturas.',
     },
   },
   experience: {

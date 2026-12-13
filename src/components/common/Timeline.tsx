@@ -41,7 +41,7 @@ export const Timeline = ({ items }: TimelineProps) => {
                   {item.date}
                 </span>
                 {item.company && (
-                  <span className="text-xs text-gray-400 font-medium tracking-wide bg-white/5 px-2.5 py-1 rounded-md">
+                  <span className="text-xs text-gray-300 font-medium tracking-wide bg-white/5 px-2.5 py-1 rounded-md">
                     {item.company}
                   </span>
                 )}

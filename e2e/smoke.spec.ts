@@ -25,6 +25,9 @@ test('metadata assets resolve for social sharing', async ({
 
   const homeResponse = await request.get('/');
   const csp = homeResponse.headers()['content-security-policy'];
+  expect(csp).toContain(
+    "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com"
+  );
   expect(csp).toContain(`img-src 'self' blob: data: ${expectedR2Origin}`);
   expect(csp).toContain(
     "connect-src 'self' https://vitals.vercel-insights.com"
@@ -60,6 +63,10 @@ test('i18n routing redirects / to localized route and supports /es and /en', asy
   await page.goto('/es', { waitUntil: 'domcontentloaded' });
   expect(page.url()).toContain('/es');
   await expect(page).toHaveTitle(/Portfolio Profesional/i);
+  await expect(page.locator('#experience')).toContainText(
+    'Diccionario Cultural Misak'
+  );
+  await expect(page.locator('#experience')).toContainText('2025 - Presente');
   await expect(page.locator('footer')).toContainText(
     'Todos los derechos reservados'
   );
@@ -68,6 +75,10 @@ test('i18n routing redirects / to localized route and supports /es and /en', asy
   await page.goto('/en', { waitUntil: 'domcontentloaded' });
   expect(page.url()).toContain('/en');
   await expect(page).toHaveTitle(/Software Engineer/i);
+  await expect(page.locator('#experience')).toContainText(
+    'Misak Cultural Dictionary'
+  );
+  await expect(page.locator('#experience')).toContainText('2025 - Present');
   await expect(page.locator('footer')).toContainText('All rights reserved');
   await expect(page.locator('footer')).toContainText('Navigation');
 });
@@ -262,6 +273,34 @@ test('projects gallery modal opens Misak Dictionary via Stretched Link, supports
 
     await page.keyboard.press('ArrowLeft');
     await expect(counter).toHaveText(/^1\s*\/\s*\d+$/);
+
+    // Verify touch-accessible Zoom Lightbox navigation and axe-core
+    await dialog.getByRole('button', { name: /ampliar imagen/i }).click();
+    const lightbox = page.getByTestId('zoom-lightbox');
+    await expect(lightbox).toBeVisible();
+    await expect(
+      lightbox.getByRole('button', { name: /cerrar vista ampliada/i })
+    ).toBeVisible();
+
+    const lightboxCounter = lightbox.locator('[role="status"]');
+    await expect(lightboxCounter).toContainText(/^1\s*\/\s*\d+/);
+    await lightbox
+      .getByRole('button', { name: /vista siguiente/i })
+      .last()
+      .click();
+    await expect(lightboxCounter).toContainText(/^2\s*\/\s*\d+/);
+
+    const lightboxAxe = await new AxeBuilder({ page })
+      .include('[data-testid="zoom-lightbox"]')
+      .analyze();
+    const lightboxViolations = lightboxAxe.violations.filter(
+      violation =>
+        violation.impact === 'critical' || violation.impact === 'serious'
+    );
+    expect(lightboxViolations).toEqual([]);
+
+    await page.keyboard.press('Escape');
+    await expect(lightbox).toBeHidden();
   } else {
     await expect(
       dialog.getByText(/las capturas de este proyecto se están actualizando/i)

@@ -105,7 +105,6 @@ export const en: Translation = {
       mobile: 'Mobile',
     },
     modal: {
-      caseStudy: 'Technical Case Study',
       overview: 'Overview',
       architecture: 'Architecture & Technical Challenges',
       keyTech: 'Key Technologies',
@@ -116,8 +115,10 @@ export const en: Translation = {
       downloadApk: 'Download APK',
       downloadApkAria: 'Download APK installer for {{title}}',
       close: 'Close modal',
+      closeCompact: 'Close',
       prevView: 'Previous view',
       nextView: 'Next view',
+      viewportFilterLabel: 'Filter screenshots by viewport',
       filterAll: 'All ({{count}})',
       filterDesktop: 'Desktop ({{count}})',
       filterMobile: 'Mobile ({{count}})',
@@ -132,8 +133,6 @@ export const en: Translation = {
         'Screenshots for this project are being updated and will be available soon.',
       thumbnailsLabel: 'Project evidence thumbnails',
       viewThumbnailAria: 'View evidence {{index}}: {{label}}',
-      keyboardHint:
-        'Use the left and right arrow keys to navigate between screenshots.',
     },
   },
   experience: {

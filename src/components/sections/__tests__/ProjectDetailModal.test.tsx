@@ -64,8 +64,10 @@ jest.mock('next/image', () => ({
     onError?: () => void;
     [key: string]: unknown;
   }) => {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={alt} {...rest} />;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt={alt} onLoad={onLoad} onError={onError} {...rest} />
+    );
   },
 }));
 
@@ -143,30 +145,94 @@ describe('ProjectDetailModal', () => {
   });
 
   // spec:0002#RF-09 #RF-11
-  it('renders 19 evidences with thumbnail strip, viewport filters, object-contain stage, and Misak live link', () => {
-    renderModal(buildMisakProject(true));
-
-    expect(screen.getByText('1 / 19')).toBeInTheDocument();
-    expect(screen.getByAltText('Misak Desktop ES 1')).toHaveClass(
-      'object-contain'
+  it('renders 19 evidences without case-study badge, keeps distinct filter/thumbnail labels, resolves skeleton cache cleanly, and prevents focus theft', () => {
+    const project = buildMisakProject(true);
+    const { rerender } = render(
+      <I18nProvider initialLocale="es">
+        <AccessibilityProvider>
+          <button type="button">Tarjeta Misak</button>
+          <ProjectDetailModal project={null} onClose={jest.fn()} />
+        </AccessibilityProvider>
+      </I18nProvider>
     );
 
+    const opener = screen.getByRole('button', { name: 'Tarjeta Misak' });
+    opener.focus();
+    expect(document.activeElement).toBe(opener);
+
+    rerender(
+      <I18nProvider initialLocale="es">
+        <AccessibilityProvider>
+          <button type="button">Tarjeta Misak</button>
+          <ProjectDetailModal project={project} onClose={jest.fn()} />
+        </AccessibilityProvider>
+      </I18nProvider>
+    );
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
+
+    expect(
+      screen.queryByText(/caso de estudio técnico/i)
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('1 / 19')).toBeInTheDocument();
+
+    const activeImg = screen.getByAltText('Misak Desktop ES 1');
+    expect(activeImg).toHaveClass('object-contain');
+    expect(activeImg).toHaveAttribute('loading', 'eager');
+
+    // Skeleton hides after image loads and stays hidden when switching filter to same first URL
+    expect(screen.getByTestId('gallery-skeleton')).toBeInTheDocument();
+    fireEvent.load(activeImg);
+    expect(screen.queryByTestId('gallery-skeleton')).not.toBeInTheDocument();
+
+    // Distinct ARIA region names for filters vs thumbnails
+    expect(
+      screen.getByRole('group', { name: /filtrar evidencias por vista/i })
+    ).toBeInTheDocument();
     const thumbsRegion = screen.getByRole('region', {
-      name: /miniaturas de evidencias/i,
+      name: /miniaturas de evidencias del proyecto/i,
     });
     const thumbButtons = thumbsRegion.querySelectorAll('button');
     expect(thumbButtons).toHaveLength(19);
     expect(thumbButtons[0]).toHaveAttribute('aria-current', 'true');
+    expect(thumbsRegion.querySelector('img')).toHaveAttribute(
+      'loading',
+      'lazy'
+    );
 
     // Filter Mobile (5 items)
     fireEvent.click(screen.getByRole('button', { name: 'Móvil (5)' }));
     expect(screen.getByText('1 / 5')).toBeInTheDocument();
     expect(screen.getByAltText('Misak Movil ES 1')).toBeInTheDocument();
 
-    // Filter Desktop (14 items)
+    // Filter Desktop (14 items) shares 1.webp -> skeleton must not get stuck
     fireEvent.click(screen.getByRole('button', { name: 'Escritorio (14)' }));
     expect(screen.getByText('1 / 14')).toBeInTheDocument();
+    expect(screen.queryByTestId('gallery-skeleton')).not.toBeInTheDocument();
 
+    // Verify navigation does not steal focus back to the modal Close button
+    const nextBtn = screen.getByRole('button', { name: /vista siguiente/i });
+    nextBtn.focus();
+    fireEvent.click(nextBtn);
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
+    expect(screen.getByText('2 / 14')).toBeInTheDocument();
+    expect(document.activeElement).toBe(nextBtn);
+
+    // Closing modal restores focus to opener
+    rerender(
+      <I18nProvider initialLocale="es">
+        <AccessibilityProvider>
+          <button type="button">Tarjeta Misak</button>
+          <ProjectDetailModal project={null} onClose={jest.fn()} />
+        </AccessibilityProvider>
+      </I18nProvider>
+    );
+    expect(document.activeElement).toBe(opener);
+
+    renderModal(project);
     const demoLink = screen.getByRole('link', {
       name: /abrir demo en vivo de wamtɵrmarɵpik/i,
     });
@@ -203,12 +269,20 @@ describe('ProjectDetailModal', () => {
     const stage = screen
       .getByAltText('Misak Desktop ES 1')
       .closest('div')!.parentElement!;
-    fireEvent.touchStart(stage, { touches: [{ clientX: 200 }] });
-    fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 120 }] });
+    fireEvent.touchStart(stage, {
+      touches: [{ clientX: 200, clientY: 200 }],
+    });
+    fireEvent.touchEnd(stage, {
+      changedTouches: [{ clientX: 120, clientY: 205 }],
+    });
     expect(screen.getByText('2 / 19')).toBeInTheDocument();
 
-    fireEvent.touchStart(stage, { touches: [{ clientX: 120 }] });
-    fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 210 }] });
+    fireEvent.touchStart(stage, {
+      touches: [{ clientX: 120, clientY: 200 }],
+    });
+    fireEvent.touchEnd(stage, {
+      changedTouches: [{ clientX: 210, clientY: 204 }],
+    });
     expect(screen.getByText('1 / 19')).toBeInTheDocument();
   });
 
@@ -336,22 +410,144 @@ describe('ProjectDetailModal', () => {
   });
 
   // spec:0002#RF-09 #RF-10
-  it('opens zoom lightbox with z-[110], closes zoom first on Escape before closing modal, and renders EN + empty fallback', () => {
+  it('supports touch controls, swipe, edge-taps, pinch protection, circular Tab trap, and Escape return in mobile Zoom Lightbox', () => {
     const onClose = jest.fn();
+    const originalViewport = window.visualViewport;
     renderModal(buildMisakProject(true), onClose, 'en');
 
-    fireEvent.click(screen.getByRole('button', { name: /zoom image/i }));
+    expect(screen.queryByText(/technical case study/i)).not.toBeInTheDocument();
+
+    const zoomInBtn = screen.getByRole('button', { name: /zoom image/i });
+    fireEvent.click(zoomInBtn);
+
+    const lightbox = screen.getByTestId('zoom-lightbox');
+    expect(lightbox).toHaveClass('z-[110]', 'h-dvh', 'bg-[#050b14]');
+    const modalSurface = screen
+      .getByText(/Wamtɵrmarɵpik/i)
+      .closest('[aria-hidden="true"]');
+    expect(modalSurface).toBeInTheDocument();
+
     const zoomCloseBtn = screen.getByRole('button', {
       name: /close zoomed view/i,
     });
-    expect(zoomCloseBtn).toBeInTheDocument();
-    expect(zoomCloseBtn.closest('[role="dialog"]')).toHaveClass('z-[110]');
+    expect(zoomCloseBtn).toHaveClass('whitespace-nowrap', 'shrink-0');
+    expect(zoomCloseBtn).toHaveTextContent('Close');
+
+    // Navigate using touch bottom bar buttons inside Lightbox
+    const lightboxButtons = lightbox.querySelectorAll('button');
+    const bottomNextBtn = lightboxButtons[lightboxButtons.length - 1];
+    const bottomPrevBtn = lightboxButtons[lightboxButtons.length - 2];
+
+    fireEvent.click(bottomNextBtn);
+    expect(lightbox.querySelector('[role="status"]')).toHaveTextContent(
+      '2 / 19'
+    );
+
+    fireEvent.click(bottomPrevBtn);
+    expect(lightbox.querySelector('[role="status"]')).toHaveTextContent(
+      '1 / 19'
+    );
+
+    // Swipe left/right on Lightbox stage, ignore vertical scroll
+    const zoomStage = screen.getByTestId('zoom-lightbox-stage');
+    jest.spyOn(zoomStage, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 600,
+      right: 400,
+      bottom: 600,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    fireEvent.touchStart(zoomStage, {
+      touches: [{ clientX: 250, clientY: 200 }],
+    });
+    fireEvent.touchEnd(zoomStage, {
+      changedTouches: [{ clientX: 150, clientY: 205 }],
+    });
+    expect(lightbox.querySelector('[role="status"]')).toHaveTextContent(
+      '2 / 19'
+    );
+
+    // Vertical dominant gesture must not change slide
+    fireEvent.touchStart(zoomStage, {
+      touches: [{ clientX: 200, clientY: 150 }],
+    });
+    fireEvent.touchEnd(zoomStage, {
+      changedTouches: [{ clientX: 150, clientY: 300 }],
+    });
+    expect(lightbox.querySelector('[role="status"]')).toHaveTextContent(
+      '2 / 19'
+    );
+
+    // Edge-tap right (75%+) -> next, left (25%-) -> prev
+    fireEvent.touchStart(zoomStage, {
+      touches: [{ clientX: 350, clientY: 250 }],
+    });
+    fireEvent.touchEnd(zoomStage, {
+      changedTouches: [{ clientX: 352, clientY: 251 }],
+    });
+    expect(lightbox.querySelector('[role="status"]')).toHaveTextContent(
+      '3 / 19'
+    );
+
+    fireEvent.touchStart(zoomStage, {
+      touches: [{ clientX: 40, clientY: 250 }],
+    });
+    fireEvent.touchEnd(zoomStage, {
+      changedTouches: [{ clientX: 42, clientY: 250 }],
+    });
+    expect(lightbox.querySelector('[role="status"]')).toHaveTextContent(
+      '2 / 19'
+    );
+
+    // Pinch-to-zoom protection: visualViewport.scale > 1.05 blocks swipe/edge-tap
+    Object.defineProperty(window, 'visualViewport', {
+      configurable: true,
+      value: { scale: 2 },
+    });
+    fireEvent.touchStart(zoomStage, {
+      touches: [{ clientX: 350, clientY: 250 }],
+    });
+    fireEvent.touchEnd(zoomStage, {
+      changedTouches: [{ clientX: 120, clientY: 250 }],
+    });
+    expect(lightbox.querySelector('[role="status"]')).toHaveTextContent(
+      '2 / 19'
+    );
+
+    Object.defineProperty(window, 'visualViewport', {
+      configurable: true,
+      value: originalViewport,
+    });
+
+    // Multi-touch gesture must not change slide
+    fireEvent.touchStart(zoomStage, {
+      touches: [
+        { clientX: 250, clientY: 200 },
+        { clientX: 150, clientY: 200 },
+      ],
+    });
+    fireEvent.touchEnd(zoomStage, {
+      changedTouches: [{ clientX: 100, clientY: 200 }],
+    });
+    expect(lightbox.querySelector('[role="status"]')).toHaveTextContent(
+      '2 / 19'
+    );
+
+    // Circular Tab / Shift+Tab focus trap stays inside Lightbox
+    zoomCloseBtn.focus();
+    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(bottomNextBtn);
+    fireEvent.keyDown(window, { key: 'Tab' });
+    expect(document.activeElement).toBe(zoomCloseBtn);
 
     // First Escape closes zoom only
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(
-      screen.queryByRole('button', { name: /close zoomed view/i })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('zoom-lightbox')).not.toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
 
     // Second Escape closes modal

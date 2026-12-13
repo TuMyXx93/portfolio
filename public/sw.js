@@ -49,8 +49,9 @@ self.addEventListener('fetch', event => {
   // Solo manejar peticiones GET del mismo origen. Las mutaciones nunca se cachean.
   if (url.origin !== location.origin || request.method !== 'GET') return;
 
-  // Las APIs, incluido el formulario de contacto, siempre deben ir a la red.
-  if (url.pathname.startsWith('/api/')) return;
+  // Las APIs (incluido contacto) y los endpoints de telemetría de Vercel siempre van a la red.
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_vercel/'))
+    return;
 
   // Estrategia Stale-While-Revalidate acotada para /_next/image e imágenes dinámicas
   if (
