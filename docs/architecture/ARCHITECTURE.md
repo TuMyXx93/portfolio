@@ -8,49 +8,47 @@ Este documento describe la arquitectura técnica, los componentes y los patrones
 
 ```mermaid
 graph TD
-    User["👤 Usuario / Navegador Web"] -->|HTTPS / WSS| VercelEdge["🌐 Vercel Edge Network (CDN)"]
-    VercelEdge -->|App Router SSR / Assets| NextServer["⚡ Next.js 16 App Router Server"]
+    User["👤 Usuario / Navegador Web"] -->|HTTPS| VercelEdge["🌐 Vercel Edge Network (CDN)"]
+    VercelEdge -->|App Router SSR/ISR| NextServer["⚡ Next.js 16 App Router Server"]
+    NextServer -->|ListObjectsV2 S3 SigV4| CloudflareR2["☁️ Cloudflare R2 (bucket-tumidev-assets)"]
 
     subgraph ClientLayer ["Capa de Cliente (React 19)"]
-        UIComponents["🎨 Componentes de Interfaz (Tailwind 4 + Motion)"]
-        AccessSuite["♿ Suite de Accesibilidad (4 Tabs WCAG)"]
+        UIComponents["🎨 UI Tailwind 4 CSS-first + Motion 13"]
+        AccessSystem["♿ Contexto OS-Driven WCAG 2.2 (LiveRegions)"]
         I18nEngine["🌐 Motor de Internacionalización (es/en)"]
     end
 
-    subgraph ServerLayer ["Capa de Servidor (Next.js Node/Edge)"]
+    subgraph ServerLayer ["Capa de Servidor (Next.js Node)"]
+        R2Service["🖼️ Servicio Galería R2 (unstable_cache ISR 3600s)"]
         APIContact["🛡️ Endpoint /api/contact"]
         RateLimiter["⏱️ Control de Tasa (Vercel WAF + Upstash Redis / In-Memory)"]
-        ZodValidator["🔍 Validador de Esquemas (Zod)"]
-        Sanitizer["🧹 Escape contextual de salida"]
+        ZodValidator["🔍 Validador Zod + Escape HTML"]
     end
 
     NextServer --> ClientLayer
     NextServer --> ServerLayer
-    APIContact --> RateLimiter --> ZodValidator --> Sanitizer
+    APIContact --> RateLimiter --> ZodValidator
 ```
 
 ---
 
 ## 2. Principios de Arquitectura
 
-1. **Strict Modular Boundaries:** Los componentes UI no realizan mutaciones globales directas. El estado compartido se maneja a través de Contexts (`AccessibilityContext`, `I18nContext`).
-2. **Progressive Enhancement:** El sitio entrega contenido accesible estático y eleva progresivamente animaciones complejas (Framer Motion) y capacidades interactivas.
-3. **Defense in Depth (Seguridad en Capas):**
-   - Validación formal de tipo en tiempo de compilación con TypeScript strict mode.
-   - Validación formal en tiempo de ejecución con Zod schemas.
-   - Escape contextual de valores antes de interpolarlos en correos HTML.
-   - Encabezados de seguridad HTTP estrictos (CSP, HSTS, X-Frame-Options).
+1. **Multi-Root Layouts y SSR Localizado:** Los grupos `src/app/(default)/` y `src/app/[locale]/` comparten `DocumentShell` y emiten `<html lang="es">` o `<html lang="en">` directamente en SSR junto con metadatos OpenGraph/Twitter y URL canónica resuelta mediante `src/lib/site.ts` (`NEXT_PUBLIC_APP_URL`).
+2. **Strict Modular Boundaries:** Los componentes UI no realizan mutaciones globales directas. El estado compartido se maneja a través de Contexts (`AccessibilityContext` orientado a `matchMedia` del SO + regiones `aria-live`, e `I18nContext`).
+3. **Media Dinámica Server-Side (ADR-0008):** `src/lib/r2/` consulta Cloudflare R2 en servidor (`aws4fetch` + `fast-xml-parser`) con `unstable_cache` (revalidación 3600s), validando prefijos con Zod y filtrando estrictamente imágenes raster.
+4. **Defense in Depth (Seguridad en Capas):**
+   - Validación compartida (`contactSchema` Zod) en cliente y servidor.
+   - Priorización de cabeceras proxy confiables (`x-vercel-forwarded-for`, `x-real-ip`) antes de `x-forwarded-for`.
+   - Escape contextual HTML y cabeceras HTTP estrictas (CSP, HSTS, X-Frame-Options).
 
 ---
 
 ## 3. Estructura de Capas de Código (`src/`)
 
-- **`src/app/`**: Definición de rutas (Next.js App Router), API endpoints, metadatos, `layout.tsx`, `sitemap.ts`, `robots.ts`.
-- **`src/components/`**:
-  - `common/`: Componentes UI atómicos y reutilizables (Botones, Selectores, Typographies).
-  - `sections/`: Secciones de la página principal (Hero, About, Experience, Skills, Projects, Contact).
-  - `accessibility/`: Componentes especializados para la suite WCAG 2.1.
-- **`src/contexts/`**: Proveedores de estado global para accesibilidad e internacionalización.
-- **`src/hooks/`**: Custom hooks encapsulando comportamiento del cliente y efectos secundarios (probados unitariamente con Jest).
-- **`src/lib/`**: Utilidades puras, constantes del sistema y sanitizadores.
+- **`src/app/`**: Multi-root layouts `(default)` y `[locale]`, `global-not-found.tsx`, `/api/contact`, `sitemap.ts`, `robots.ts`, `opengraph-image/route.tsx`.
+- **`src/components/`**: UI reutilizable (`common/`), layout (`layout/`), Hero (`hero/`), secciones (`sections/`), contacto (`contact/`), regiones vivas (`accessibility/`).
+- **`src/contexts/`**: `AccessibilityContext` (preferencias OS + anuncios SR sin UI heredada).
+- **`src/hooks/`**: Custom hooks (`usePWA.ts`, probados con Jest).
+- **`src/lib/`**: Integración R2 (`r2/`), i18n (`i18n/`), rate limiter (`security/`), esquema de contacto (`contact/`), URL canónica (`site.ts`).
 - **`src/types/`**: Contratos de datos TypeScript unificados.

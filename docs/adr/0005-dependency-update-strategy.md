@@ -19,7 +19,7 @@ Con la evolución del ecosistema React 19 y Next.js 16, varias dependencias del 
 2. **Actualización de Dependencias Major:**
    - **`@testing-library/jest-dom`** actualizado a `7.0.0` (100% de matchers verificados en 13 suites/60 tests).
    - **`framer-motion`** actualizado a `13.0.0` (compatibilidad verificada en `CircularHero`, `HorizontalNavigation`, `ProfileImage`, `SectionWrapper`).
-   - **`zod`** actualizado a `4.4.3`. Se migró [`src/app/api/contact/route.ts`](file:///c:/Users/HACKTU/code/portfolio/src/app/api/contact/route.ts) sustituyendo la propiedad extinta `result.error.errors` por `result.error.issues`.
+   - **`zod`** actualizado a `4.4.3`. Se migró [`src/app/api/contact/route.ts`](../../src/app/api/contact/route.ts) sustituyendo la propiedad extinta `result.error.errors` por `result.error.issues`.
 
 3. **Pines Estratégicos y Retenciones de Versión:**
    - **ESLint mantenido en `9.39.5` (NO actualizar a v10):** `eslint-config-next@16.3.0` invoca internamente `eslint-plugin-react@7.37.5` el cual llama a `context.getFilename()`. Esta función fue removida en el motor de ESLint v10 (`RuleContext`), provocando `TypeError` en linting. Se retiene v9 hasta que Next.js actualice su plugin oficial.

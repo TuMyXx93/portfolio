@@ -20,6 +20,10 @@
         "vscode": {
           "type": "http",
           "url": "https://mcp.context7.com/mcp"
+        },
+        "antigravity": {
+          "type": "http",
+          "url": "https://mcp.context7.com/mcp"
         }
       },
       "permissions": ["documentation-query"],
@@ -32,11 +36,15 @@
       "transports": {
         "opencode": {
           "type": "local",
-          "command": "C:\\Users\\HACKTU\\go\\bin\\engram.exe"
+          "command": "engram"
         },
         "vscode": {
           "type": "stdio",
           "command": "${env:ENGRAM_BIN}"
+        },
+        "antigravity": {
+          "type": "stdio",
+          "command": "engram"
         }
       },
       "arguments": ["mcp", "--project=portfolio", "--tools=agent"],

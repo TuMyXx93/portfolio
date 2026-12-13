@@ -46,7 +46,7 @@ Responderemos a la notificación en un plazo máximo de 48 horas y coordinaremos
 
 Configuradas en `next.config.js`:
 
-- **Content-Security-Policy (CSP):** Restringe las fuentes permitidas para scripts, estilos e imágenes.
+- **Content-Security-Policy (CSP):** Restringe las fuentes permitidas para scripts (`'self'`, `https://va.vercel-scripts.com`), conexiones (`https://vitals.vercel-insights.com`) e imágenes (`'self'`, `data:`, `blob:` y el origen HTTPS validado de `NEXT_PUBLIC_R2_PUBLIC_URL`). La galería R2 aplica allowlist estricta de formatos raster (excluyendo `.svg` y binarios).
 - **Strict-Transport-Security (HSTS):** Fuerza conexiones HTTPS con `max-age=63072000` e `includeSubDomains`.
 - **X-Frame-Options:** Establecido en `DENY` para evitar ataques de _Clickjacking_.
 - **X-Content-Type-Options:** `nosniff` para evitar ataques de Mime Sniffing.
@@ -54,5 +54,6 @@ Configuradas en `next.config.js`:
 
 ### D. Zero PII & Structured Logging
 
-- Los registradores del servidor no almacenan ni exponen IP, email, destinatario, asunto, mensaje ni errores del proveedor.
+- Extracción segura de IP cliente priorizando `x-vercel-forwarded-for` y `x-real-ip` antes de `x-forwarded-for`.
+- Los registradores del servidor y del rate limiter sanitizan mensajes (`name`/`code`) y no exponen IP, email, destinatario, asunto, mensaje ni objetos crudos del proveedor.
 - Las respuestas de error son genéricas y llevan un identificador de correlación solo en los logs internos.
