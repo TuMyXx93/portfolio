@@ -40,7 +40,12 @@ function parseSpecs() {
     const statusMatch = content.match(/^\*\*Estado:\*\*\s*`?(\w+)`?/m);
     const id = idMatch ? idMatch[1] : entry.name.replace('.md', '');
     const status = statusMatch ? statusMatch[1] : 'draft';
-    if (status !== 'active' && status !== 'implemented') continue;
+    if (
+      status !== 'active' &&
+      status !== 'approved' &&
+      status !== 'implemented'
+    )
+      continue;
 
     const reqRegex = /RF-(\d+)/g;
     const reqs = new Set();
@@ -63,10 +68,31 @@ function parseSpecs() {
   return specs;
 }
 
+function fileReferencesRequirement(content, specId, req) {
+  if (
+    content.includes(`spec:${specId}#${req}`) ||
+    content.includes(`${specId}#${req}`) ||
+    content.includes(`spec:${specId} ${req}`)
+  ) {
+    return true;
+  }
+
+  const escapedId = specId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const linePattern = new RegExp(`(?:spec:)?${escapedId}(?:#|\\s+).*`);
+  for (const line of content.split(/\r?\n/)) {
+    if (!linePattern.test(line)) continue;
+    const matches = line.match(/RF-\d+/g);
+    if (matches && matches.includes(req)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function main() {
   const specs = parseSpecs();
   if (specs.length === 0) {
-    console.log('spec-trace: no active/implemented specs found.');
+    console.log('spec-trace: no active/approved/implemented specs found.');
     process.exit(0);
   }
 
@@ -82,25 +108,11 @@ function main() {
       `\nSpec: ${spec.id} (${spec.status}) — ${spec.requirements.size} requisitos`
     );
     for (const req of [...spec.requirements].sort()) {
-      const ref = `spec:${spec.id}#${req}`;
-      const altRef = `${spec.id}#${req}`;
-      const found = testContents.some(
-        t =>
-          t.content.includes(ref) ||
-          t.content.includes(altRef) ||
-          t.content.includes(`spec:${spec.id} ${req}`) ||
-          new RegExp(`//\\s*spec:${spec.id}#${req}`).test(t.content)
-      );
-      if (found) {
-        const files = testContents
-          .filter(
-            t =>
-              t.content.includes(ref) ||
-              t.content.includes(altRef) ||
-              new RegExp(`//\\s*spec:${spec.id}#${req}`).test(t.content)
-          )
-          .map(t => t.file);
-        console.log(`  ✅ ${req} → ${files.join(', ')}`);
+      const matchedFiles = testContents
+        .filter(t => fileReferencesRequirement(t.content, spec.id, req))
+        .map(t => t.file);
+      if (matchedFiles.length > 0) {
+        console.log(`  ✅ ${req} → ${matchedFiles.join(', ')}`);
       } else {
         console.log(`  ❌ ${req} — SIN TEST`);
         hasOrphans = true;
