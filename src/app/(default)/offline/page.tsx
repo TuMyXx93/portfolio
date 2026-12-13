@@ -1,7 +1,72 @@
 'use client';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/common/Button';
+import { Locale } from '@/lib/i18n/config';
+
+const offlineCopy: Record<
+  Locale,
+  {
+    title: string;
+    description: string;
+    retry: string;
+    retryAria: string;
+    back: string;
+    backAria: string;
+    tipsTitle: string;
+    tips: string[];
+    footer: string;
+  }
+> = {
+  es: {
+    title: 'Sin Conexión',
+    description:
+      'No hay conexión a internet disponible en este momento. Las páginas que visitaste anteriormente están disponibles sin conexión.',
+    retry: 'Reintentar Conexión',
+    retryAria: 'Reintentar conexión',
+    back: 'Volver Atrás',
+    backAria: 'Volver atrás',
+    tipsTitle: 'Consejos',
+    tips: [
+      'Verifica tu conexión WiFi o datos móviles',
+      'Las páginas visitadas funcionan sin conexión',
+      'Los cambios se sincronizarán al reconectar',
+    ],
+    footer: 'TumiDev Portfolio • Modo Offline Activo',
+  },
+  en: {
+    title: 'Offline',
+    description:
+      'No internet connection is currently available. Previously visited pages remain available offline.',
+    retry: 'Retry Connection',
+    retryAria: 'Retry connection',
+    back: 'Go Back',
+    backAria: 'Go back',
+    tipsTitle: 'Tips',
+    tips: [
+      'Check your Wi-Fi or mobile data connection',
+      'Previously visited pages work offline',
+      'Changes will sync when reconnected',
+    ],
+    footer: 'TumiDev Portfolio • Offline Mode Active',
+  },
+};
 
 export default function OfflinePage() {
+  const [locale, setLocale] = useState<Locale>('es');
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem('locale');
+    if (saved === 'en' || saved === 'es') {
+      requestAnimationFrame(() => setLocale(saved));
+      return;
+    }
+    if (window.navigator.language.toLowerCase().startsWith('en')) {
+      requestAnimationFrame(() => setLocale('en'));
+    }
+  }, []);
+
+  const copy = offlineCopy[locale];
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-custom px-4 sm:px-6">
       <div className="text-center px-4 py-8 sm:px-6 sm:py-12 max-w-md mx-auto">
@@ -28,13 +93,13 @@ export default function OfflinePage() {
 
           {/* Title */}
           <h1 className="text-2xl sm:text-3xl font-bold text-white mb-4">
-            🔌 Sin Conexión
+            <span aria-hidden="true">🔌 </span>
+            {copy.title}
           </h1>
 
           {/* Description */}
           <p className="text-white/90 mb-6 leading-relaxed text-sm sm:text-base max-ch-65 mx-auto">
-            No hay conexión a internet disponible en este momento. Las páginas
-            que visitaste anteriormente están disponibles sin conexión.
+            {copy.description}
           </p>
 
           {/* Actions */}
@@ -44,9 +109,10 @@ export default function OfflinePage() {
               size="full"
               shape="rounded"
               onClick={() => window.location.reload()}
-              ariaLabel="Reintentar conexión"
+              ariaLabel={copy.retryAria}
             >
-              🔄 Reintentar Conexión
+              <span aria-hidden="true">🔄 </span>
+              {copy.retry}
             </Button>
 
             <Button
@@ -54,28 +120,28 @@ export default function OfflinePage() {
               size="full"
               shape="rounded"
               onClick={() => window.history.back()}
-              ariaLabel="Volver atrás"
+              ariaLabel={copy.backAria}
             >
-              ← Volver Atrás
+              ← {copy.back}
             </Button>
           </div>
 
           {/* Tips */}
           <div className="mt-6 sm:mt-8 p-3 sm:p-4 bg-white/5 rounded-lg border border-white/10">
-            <h3 className="text-white font-semibold mb-2 flex items-center gap-2 text-sm sm:text-base">
-              💡 Consejos
-            </h3>
-            <ul className="text-white/80 text-xs sm:text-sm space-y-1 text-left max-ch-65 mx-auto">
-              <li>• Verifica tu conexión WiFi o datos móviles</li>
-              <li>• Las páginas visitadas funcionan sin conexión</li>
-              <li>• Los cambios se sincronizarán al reconectar</li>
+            <h2 className="text-white font-semibold mb-2 flex items-center gap-2 text-sm sm:text-base">
+              <span aria-hidden="true">💡</span> {copy.tipsTitle}
+            </h2>
+            <ul className="text-white/85 text-xs sm:text-sm space-y-1 text-left max-ch-65 mx-auto">
+              {copy.tips.map(tip => (
+                <li key={tip}>• {tip}</li>
+              ))}
             </ul>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="mt-6 text-white/60 text-xs sm:text-sm">
-          TumiDev Portfolio • Modo Offline Activo
+        <div className="mt-6 text-gray-300 text-xs sm:text-sm">
+          {copy.footer}
         </div>
       </div>
     </div>

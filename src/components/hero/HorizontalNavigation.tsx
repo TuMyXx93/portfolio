@@ -32,14 +32,13 @@ export const HorizontalNavigation = () => {
   };
 
   const containerVariants = {
-    hidden: { opacity: 0, y: 50 },
+    hidden: { opacity: 1, y: 12 },
     visible: {
       opacity: 1,
       y: 0,
       transition: {
-        delay: 1.5,
-        duration: 0.8,
-        staggerChildren: 0.1,
+        duration: 0.35,
+        staggerChildren: 0.05,
       },
     },
   };
@@ -51,7 +50,7 @@ export const HorizontalNavigation = () => {
       animate={shouldAnimate ? 'visible' : { opacity: 1, y: 0 }}
       className="flex flex-wrap justify-center gap-2 sm:gap-3 md:gap-4 lg:gap-6"
       role="navigation"
-      aria-label="Navegación principal"
+      aria-label={t('nav.mainNav')}
     >
       {navigationItems.map(item => {
         const label = t(item.label);
@@ -69,11 +68,13 @@ export const HorizontalNavigation = () => {
               min-h-[40px] sm:min-h-[44px] cursor-pointer nav-btn-ripple nav-btn-accent
               ${state.enhancedFocus ? 'ring-2 ring-offset-2 ring-offset-slate-900' : ''}
             `}
-            aria-label={`Ir a sección ${label}`}
+            aria-label={t('nav.goToSection', { section: label })}
           >
             {/* Contenido del botón */}
             <span className="relative z-10 flex items-center gap-1.5 sm:gap-2">
-              <span className="text-base sm:text-lg">{item.icon}</span>
+              <span className="text-base sm:text-lg" aria-hidden="true">
+                {item.icon}
+              </span>
               <span suppressHydrationWarning>{label}</span>
             </span>
           </button>

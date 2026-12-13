@@ -1,3 +1,4 @@
+import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LanguageSelector } from '@/components/common/LanguageSelector';
 import { I18nProvider } from '@/lib/i18n/useTranslation';
@@ -5,12 +6,29 @@ import { I18nProvider } from '@/lib/i18n/useTranslation';
 // Mock framer-motion
 jest.mock('framer-motion', () => ({
   motion: {
-    button: ({ children, ...props }: any) => (
+    button: ({
+      children,
+      ...props
+    }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
       <button {...props}>{children}</button>
     ),
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+    div: ({
+      children,
+      initial,
+      animate,
+      exit,
+      transition,
+      variants,
+      ...props
+    }: React.HTMLAttributes<HTMLDivElement> & {
+      initial?: unknown;
+      animate?: unknown;
+      exit?: unknown;
+      transition?: unknown;
+      variants?: unknown;
+    }) => <div {...props}>{children}</div>,
   },
-  AnimatePresence: ({ children }: any) => children,
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 const renderWithProvider = (component: React.ReactElement) => {

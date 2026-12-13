@@ -1,6 +1,9 @@
 'use client';
+import { useTranslation } from '@/lib/i18n/useTranslation';
 
 export const SkipToContent = () => {
+  const { t } = useTranslation();
+
   const announceToScreenReader = (message: string) => {
     // Safe announcement for SSR
     if (typeof window !== 'undefined') {
@@ -19,7 +22,7 @@ export const SkipToContent = () => {
     if (mainContent) {
       mainContent.focus();
       mainContent.scrollIntoView();
-      announceToScreenReader('Saltando al contenido principal');
+      announceToScreenReader(t('accessibility.jumpingToContent'));
     }
   };
 
@@ -28,10 +31,10 @@ export const SkipToContent = () => {
       onClick={skipToMain}
       className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 z-50 bg-amber-400 text-slate-950 font-semibold px-4 py-2 rounded-lg focus:outline-none focus:ring-4 focus:ring-amber-300"
       onFocus={() =>
-        announceToScreenReader('Enlace para saltar al contenido principal')
+        announceToScreenReader(t('accessibility.skipLinkAnnouncement'))
       }
     >
-      Saltar al contenido principal
+      {t('accessibility.skipToContent')}
     </button>
   );
 };

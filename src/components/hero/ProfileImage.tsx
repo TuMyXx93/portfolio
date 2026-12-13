@@ -22,12 +22,7 @@ export const ProfileImage = () => {
 
   return (
     <div className="absolute inset-0 flex items-center justify-center z-10">
-      <motion.div
-        className="relative"
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ delay: 0.8, duration: 1.2, ease: 'easeOut' as const }}
-      >
+      <div className="relative">
         {/* Círculo sutil alrededor de la imagen */}
         <div
           className="absolute inset-0 rounded-full border-2 border-amber-400/30"
@@ -42,12 +37,12 @@ export const ProfileImage = () => {
         {/* Imagen de perfil con escalado progresivo responsivo */}
         <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 lg:w-44 lg:h-44 xl:w-52 xl:h-52 2xl:w-60 2xl:h-60">
           <div className="absolute inset-0 rounded-full overflow-hidden shadow-2xl border-4 border-white/10">
-            <AnimatePresence mode="popLayout">
+            <AnimatePresence initial={false} mode="popLayout">
               <motion.div
                 key={PROFILE_IMAGES[currentIndex]}
-                initial={{ opacity: 0 }}
+                initial={shouldAnimate ? { opacity: 0 } : false}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+                exit={shouldAnimate ? { opacity: 0 } : undefined}
                 transition={{ duration: 0.8 }}
                 className="absolute inset-0"
               >
@@ -56,7 +51,8 @@ export const ProfileImage = () => {
                   alt={`Tumidev Profile Avatar ${currentIndex + 1}`}
                   fill
                   className="object-cover rounded-full transition-transform duration-300 hover:scale-105"
-                  priority={currentIndex === 0}
+                  loading={currentIndex === 0 ? 'eager' : 'lazy'}
+                  fetchPriority={currentIndex === 0 ? 'high' : 'auto'}
                   sizes="(max-width: 640px) 96px, (max-width: 768px) 112px, (max-width: 1024px) 144px, (max-width: 1280px) 176px, (max-width: 1536px) 208px, 240px"
                 />
               </motion.div>
@@ -71,7 +67,7 @@ export const ProfileImage = () => {
             transition={{ duration: 0.3 }}
           />
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 };

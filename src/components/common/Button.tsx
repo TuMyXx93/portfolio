@@ -46,13 +46,13 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary:
     'border-2 border-amber-500 text-amber-500 hover:bg-amber-500 hover:text-black font-medium',
   ghost:
-    'border border-[#242424] text-gray-500 hover:border-amber-400 hover:text-amber-400',
+    'border border-white/25 text-gray-200 hover:border-amber-400 hover:text-amber-400',
   navigation:
     'border border-amber-400/30 text-amber-400 hover:bg-amber-400 hover:text-slate-900',
   overlay: 'bg-[#F7AB0A] text-black text-sm font-medium hover:bg-[#F7AB0A]/80',
   overlayWhite: 'bg-white text-black text-sm font-medium hover:bg-white/80',
   submit:
-    'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed',
+    'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-semibold disabled:from-gray-700 disabled:to-gray-800 disabled:text-gray-300 disabled:cursor-not-allowed',
   icon: 'bg-amber-500 hover:bg-amber-600 text-white p-3',
 };
 

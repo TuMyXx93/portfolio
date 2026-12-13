@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { TextDecoder, TextEncoder } = require('node:util');
 const { ReadableStream, TransformStream } = require('node:stream/web');
 const { MessageChannel, MessagePort } = require('node:worker_threads');
@@ -16,6 +17,7 @@ const {
   Response: UndiciResponse,
   Headers: UndiciHeaders,
 } = require('undici');
+/* eslint-enable @typescript-eslint/no-require-imports */
 Object.assign(globalThis, {
   Request: UndiciRequest,
   Response: UndiciResponse,

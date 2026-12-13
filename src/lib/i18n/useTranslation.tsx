@@ -25,9 +25,14 @@ const I18nContext = createContext<I18nContextType | undefined>(undefined);
 interface I18nProviderProps {
   children: ReactNode;
   initialLocale?: Locale;
+  onNavigate?: (url: string) => void;
 }
 
-export function I18nProvider({ children, initialLocale }: I18nProviderProps) {
+export function I18nProvider({
+  children,
+  initialLocale,
+  onNavigate,
+}: I18nProviderProps) {
   const [locale, setLocale] = useState<Locale>(() => {
     if (initialLocale && locales.includes(initialLocale)) {
       return initialLocale;
@@ -41,7 +46,7 @@ export function I18nProvider({ children, initialLocale }: I18nProviderProps) {
     }
     return defaultLocale;
   });
-  const [isLoading, setIsLoading] = useState(false);
+  const isLoading = false;
 
   const [prevInitialLocale, setPrevInitialLocale] = useState(initialLocale);
   if (
@@ -81,7 +86,7 @@ export function I18nProvider({ children, initialLocale }: I18nProviderProps) {
 
   const getNestedTranslation = (obj: Translation, path: string): string => {
     const keys = path.split('.');
-    let current: any = obj;
+    let current: string | Translation = obj;
 
     for (const key of keys) {
       if (current && typeof current === 'object' && key in current) {
@@ -119,17 +124,17 @@ export function I18nProvider({ children, initialLocale }: I18nProviderProps) {
         const currentPrefix = locales.find(
           l => pathname === `/${l}` || pathname.startsWith(`/${l}/`)
         );
+        const navigate =
+          onNavigate ?? ((url: string) => window.location.assign(url));
+
         if (currentPrefix && currentPrefix !== newLocale) {
           const newPath = pathname.replace(
             `/${currentPrefix}`,
             `/${newLocale}`
           );
-          window.location.assign(
-            newPath + window.location.search + window.location.hash
-          );
+          navigate(newPath + window.location.search + window.location.hash);
         } else if (!currentPrefix && (pathname === '/' || pathname === '')) {
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          window.location.assign(`/${newLocale}`);
+          navigate(`/${newLocale}`);
         }
       }
     }

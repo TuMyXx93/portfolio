@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { SOCIAL_LINKS, NAVIGATION_LINKS } from '@/constants';
+import { NAVIGATION_LINKS } from '@/constants';
 import { SocialLinks } from '@/components/common/SocialLinks';
 import { useTranslation } from '@/lib/i18n/useTranslation';
 
@@ -37,7 +37,7 @@ export const Footer: React.FC = () => {
 
   return (
     <footer
-      className="relative w-full bg-slate-950/80 border-t border-white/10 backdrop-blur-xl text-gray-400 py-12 md:py-16 px-4 overflow-hidden"
+      className="relative w-full bg-slate-950/80 border-t border-white/10 backdrop-blur-xl text-gray-300 py-12 md:py-16 px-4 overflow-hidden"
       role="contentinfo"
     >
       {/* Background Ambient Glow */}
@@ -56,7 +56,7 @@ export const Footer: React.FC = () => {
                 className="h-10 w-auto object-contain"
               />
             </div>
-            <p className="text-sm text-gray-400 max-w-sm leading-relaxed">
+            <p className="text-sm text-gray-300 max-w-sm leading-relaxed">
               {t('footer.description')}
             </p>
           </div>
@@ -92,13 +92,13 @@ export const Footer: React.FC = () => {
             <h3 className="text-sm font-semibold text-amber-400 uppercase tracking-widest">
               {t('footer.social')}
             </h3>
-            <p className="text-sm text-gray-400">{t('footer.connect')}</p>
+            <p className="text-sm text-gray-300">{t('footer.connect')}</p>
             <SocialLinks size="md" orientation="horizontal" />
           </div>
         </div>
 
         {/* Barra Inferior de Derechos de Autor */}
-        <div className="pt-8 text-center text-xs text-gray-500">
+        <div className="pt-8 text-center text-xs text-gray-300">
           <p>
             © {currentYear} TumiDev. {t('footer.copyright')}.
           </p>

@@ -1,25 +1,60 @@
+import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ContactForm } from '@/components/contact/ContactForm';
 import { I18nProvider } from '@/lib/i18n/useTranslation';
 import { AccessibilityProvider } from '@/contexts/AccessibilityContext';
 
+type MockMotionProps = React.HTMLAttributes<HTMLElement> & {
+  children?: React.ReactNode;
+  whileHover?: unknown;
+  whileTap?: unknown;
+  initial?: unknown;
+  animate?: unknown;
+  transition?: unknown;
+};
+
 // Mock framer-motion
 jest.mock('framer-motion', () => ({
   motion: {
-    form: ({ children, whileHover, whileTap, ...props }: any) => (
+    form: ({
+      children,
+      whileHover: _whileHover,
+      whileTap: _whileTap,
+      initial: _initial,
+      animate: _animate,
+      transition: _transition,
+      ...props
+    }: MockMotionProps & React.FormHTMLAttributes<HTMLFormElement>) => (
       <form {...props}>{children}</form>
     ),
-    button: ({ children, whileHover, whileTap, ...props }: any) => (
+    button: ({
+      children,
+      whileHover: _whileHover,
+      whileTap: _whileTap,
+      initial: _initial,
+      animate: _animate,
+      transition: _transition,
+      ...props
+    }: MockMotionProps & React.ButtonHTMLAttributes<HTMLButtonElement>) => (
       <button {...props}>{children}</button>
     ),
-    div: ({ children, whileHover, whileTap, ...props }: any) => (
-      <div {...props}>{children}</div>
-    ),
+    div: ({
+      children,
+      whileHover: _whileHover,
+      whileTap: _whileTap,
+      initial: _initial,
+      animate: _animate,
+      transition: _transition,
+      ...props
+    }: MockMotionProps) => <div {...props}>{children}</div>,
   },
 }));
 
 // Mock fetch
 global.fetch = jest.fn();
+
+const VALID_MESSAGE =
+  'This is a valid test message with at least 20 characters.';
 
 const renderWithProviders = (component: React.ReactElement) => {
   return render(
@@ -109,6 +144,35 @@ describe('ContactForm', () => {
     });
   });
 
+  test('validates Zod minLength constraints client-side before calling fetch', async () => {
+    renderWithProviders(<ContactForm />);
+
+    fireEvent.change(screen.getByLabelText(/nombre/i), {
+      target: { value: 'Jo' },
+    });
+    fireEvent.change(screen.getByLabelText(/correo electrónico/i), {
+      target: { value: 'john@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/asunto/i), {
+      target: { value: 'Hi' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Mensaje/i), {
+      target: { value: 'Too short' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /enviar mensaje/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/debe tener al menos 5 caracteres/i)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/debe tener al menos 20 caracteres/i)
+      ).toBeInTheDocument();
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   test('clears error when user starts typing', async () => {
     renderWithProviders(<ContactForm />);
 
@@ -121,17 +185,15 @@ describe('ContactForm', () => {
     fireEvent.click(submitButton);
 
     await waitFor(() => {
-      expect(screen.getAllByText(/este campo es requerido/i)).toHaveLength(4); // All fields required
+      expect(screen.getAllByText(/este campo es requerido/i)).toHaveLength(4);
     });
 
     // Start typing to clear error for name field only
     fireEvent.change(nameInput, { target: { value: 'John' } });
 
     await waitFor(() => {
-      // Check that name error is cleared by looking for the error element with id
       const nameError = document.querySelector('#name-error');
       expect(nameError).not.toBeInTheDocument();
-      // Other errors should still be present
       expect(screen.getAllByText(/este campo es requerido/i)).toHaveLength(3);
     });
   });
@@ -154,7 +216,7 @@ describe('ContactForm', () => {
       target: { value: 'Test Subject' },
     });
     fireEvent.change(screen.getByLabelText(/^Mensaje/i), {
-      target: { value: 'Test message' },
+      target: { value: VALID_MESSAGE },
     });
 
     const submitButton = screen.getByRole('button', {
@@ -172,7 +234,7 @@ describe('ContactForm', () => {
           name: 'John Doe',
           email: 'john@example.com',
           subject: 'Test Subject',
-          message: 'Test message',
+          message: VALID_MESSAGE,
           website: '',
         }),
       });
@@ -187,7 +249,6 @@ describe('ContactForm', () => {
 
     renderWithProviders(<ContactForm />);
 
-    // Fill form
     fireEvent.change(screen.getByLabelText(/nombre/i), {
       target: { value: 'John Doe' },
     });
@@ -198,7 +259,7 @@ describe('ContactForm', () => {
       target: { value: 'Test Subject' },
     });
     fireEvent.change(screen.getByLabelText(/^Mensaje/i), {
-      target: { value: 'Test message' },
+      target: { value: VALID_MESSAGE },
     });
 
     const submitButton = screen.getByRole('button', {
@@ -221,7 +282,6 @@ describe('ContactForm', () => {
 
     renderWithProviders(<ContactForm />);
 
-    // Fill form
     fireEvent.change(screen.getByLabelText(/nombre/i), {
       target: { value: 'John Doe' },
     });
@@ -232,7 +292,7 @@ describe('ContactForm', () => {
       target: { value: 'Test Subject' },
     });
     fireEvent.change(screen.getByLabelText(/^Mensaje/i), {
-      target: { value: 'Test message' },
+      target: { value: VALID_MESSAGE },
     });
 
     const submitButton = screen.getByRole('button', {
@@ -254,7 +314,6 @@ describe('ContactForm', () => {
 
     renderWithProviders(<ContactForm />);
 
-    // Fill form with correct Spanish labels
     fireEvent.change(screen.getByLabelText(/nombre/i), {
       target: { value: 'John Doe' },
     });
@@ -265,7 +324,7 @@ describe('ContactForm', () => {
       target: { value: 'Test Subject' },
     });
     fireEvent.change(screen.getByLabelText(/^Mensaje/i), {
-      target: { value: 'Test message' },
+      target: { value: VALID_MESSAGE },
     });
 
     const submitButton = screen.getByRole('button', {
