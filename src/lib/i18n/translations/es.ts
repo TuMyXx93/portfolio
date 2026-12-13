@@ -95,6 +95,7 @@ export const es: Translation = {
     viewCountSingle: '1 vista',
     openDetailsAria: 'Ver caso de estudio de {{title}}',
     demoAria: 'Abrir demo en vivo de {{title}}',
+    githubAria: 'Ver código fuente en GitHub de {{title}}',
     downloadApkAria: 'Descargar APK de {{title}}',
     categories: {
       all: 'Todos',
@@ -123,6 +124,10 @@ export const es: Translation = {
       imageCounter: '{{current}} / {{total}}',
       zoomIn: 'Ampliar imagen',
       zoomOut: 'Cerrar vista ampliada',
+      playLabel: 'Reproducir',
+      pauseLabel: 'Pausar',
+      playSlideshow: 'Reproducir presentación automática',
+      pauseSlideshow: 'Pausar presentación automática',
       emptyGallery:
         'Las capturas de este proyecto se están actualizando y estarán disponibles pronto.',
       thumbnailsLabel: 'Miniaturas de evidencias del proyecto',

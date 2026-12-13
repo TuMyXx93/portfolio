@@ -180,8 +180,8 @@ test('contact POST is not intercepted by the service worker', async ({
   expect(status).toBe(400);
 });
 
-// spec:0002#RF-09 #RF-11
-test('projects gallery modal opens Misak Dictionary, supports keyboard navigation, and passes axe-core', async ({
+// spec:0002#RF-09 #RF-10 #RF-11
+test('projects gallery modal opens Misak Dictionary via Stretched Link, supports Play/Pause + keyboard navigation, and passes axe-core', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -190,21 +190,48 @@ test('projects gallery modal opens Misak Dictionary, supports keyboard navigatio
   const misakCardLink = page
     .locator('#projects')
     .getByRole('link', { name: /abrir demo en vivo de wamtɵrmarɵpik/i });
+  await expect(misakCardLink).toBeVisible();
   await expect(misakCardLink).toHaveAttribute(
     'href',
     'https://misak-dictionary.pages.dev'
   );
 
-  const openModalBtn = page
+  // Secondary link must remain clickable above stretched overlay
+  await misakCardLink.scrollIntoViewIfNeeded();
+  const demoBox = await misakCardLink.boundingBox();
+  expect(demoBox).not.toBeNull();
+  const topTagAtDemo = await page.evaluate(
+    ({ x, y }) =>
+      document.elementFromPoint(x, y)?.closest('a')?.getAttribute('href'),
+    {
+      x: (demoBox?.x ?? 0) + (demoBox?.width ?? 0) / 2,
+      y: (demoBox?.y ?? 0) + (demoBox?.height ?? 0) / 2,
+    }
+  );
+  expect(topTagAtDemo).toBe('https://misak-dictionary.pages.dev');
+
+  // Clicking on the card heading triggers the Stretched Link modal opener via real pointer hit-testing
+  const misakTitle = page
     .locator('#projects')
-    .getByRole('button', { name: /ver caso de estudio de wamtɵrmarɵpik/i });
-  await openModalBtn.click({ force: true });
+    .getByRole('heading', { level: 3, name: /Wamtɵrmarɵpik/i });
+  await misakTitle.scrollIntoViewIfNeeded();
+  const titleBox = await misakTitle.boundingBox();
+  expect(titleBox).not.toBeNull();
+  await page.mouse.click(
+    (titleBox?.x ?? 0) + (titleBox?.width ?? 0) / 2,
+    (titleBox?.y ?? 0) + (titleBox?.height ?? 0) / 2
+  );
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading', { level: 2 })).toContainText(
     /Wamtɵrmarɵpik/i
   );
+
+  const modalZIndex = await dialog.evaluate(el =>
+    Number.parseInt(window.getComputedStyle(el).zIndex || '0', 10)
+  );
+  expect(modalZIndex).toBeGreaterThanOrEqual(100);
 
   const modalDemoLink = dialog.getByRole('link', {
     name: /abrir demo en vivo de wamtɵrmarɵpik/i,
@@ -218,8 +245,21 @@ test('projects gallery modal opens Misak Dictionary, supports keyboard navigatio
   if ((await counter.count()) > 0) {
     const initialCounter = (await counter.textContent())?.trim() || '';
     expect(initialCounter).toMatch(/^1\s*\/\s*\d+$/);
+
+    const playBtn = dialog.getByRole('button', {
+      name: /reproducir presentación automática/i,
+    });
+    await expect(playBtn).toHaveAttribute('aria-pressed', 'false');
+    await playBtn.click();
+    const pauseBtn = dialog.getByRole('button', {
+      name: /pausar presentación automática/i,
+    });
+    await expect(pauseBtn).toHaveAttribute('aria-pressed', 'true');
+
     await page.keyboard.press('ArrowRight');
     await expect(counter).toHaveText(/^2\s*\/\s*\d+$/);
+    await expect(playBtn).toHaveAttribute('aria-pressed', 'false');
+
     await page.keyboard.press('ArrowLeft');
     await expect(counter).toHaveText(/^1\s*\/\s*\d+$/);
   } else {

@@ -47,7 +47,7 @@ export const PWAInstallButton = () => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 100 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="fixed bottom-4 left-4 z-50"
+          className="fixed bottom-4 left-4 z-40"
         >
           <div className="flex flex-col gap-2">
             {/* Update Available Button */}

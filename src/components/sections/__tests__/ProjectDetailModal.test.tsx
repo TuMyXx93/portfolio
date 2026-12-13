@@ -213,14 +213,139 @@ describe('ProjectDetailModal', () => {
   });
 
   // spec:0002#RF-09 #RF-10
-  it('opens zoom lightbox, closes zoom first on Escape before closing modal, and renders EN + empty fallback', () => {
+  it('supports optional Play/Pause slideshow, pauses on manual interactions/close, and mounts above floating controls via portal', () => {
+    const project = buildMisakProject(true);
+    const onClose = jest.fn();
+    const { rerender } = render(
+      <I18nProvider initialLocale="es">
+        <AccessibilityProvider>
+          <div data-testid="app-wrapper">
+            <ProjectDetailModal project={project} onClose={onClose} />
+          </div>
+        </AccessibilityProvider>
+      </I18nProvider>
+    );
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveClass('z-[100]');
+    expect(dialog.parentElement).toBe(document.body);
+    expect(screen.getByTestId('app-wrapper')).toBeEmptyDOMElement();
+
+    const playBtn = screen.getByRole('button', {
+      name: /reproducir presentación automática/i,
+    });
+    expect(playBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Start slideshow -> advances after 4s and 8s
+    fireEvent.click(playBtn);
+    const pauseBtn = screen.getByRole('button', {
+      name: /pausar presentación automática/i,
+    });
+    expect(pauseBtn).toHaveAttribute('aria-pressed', 'true');
+
+    act(() => {
+      jest.advanceTimersByTime(4000);
+    });
+    expect(screen.getByText('2 / 19')).toBeInTheDocument();
+
+    act(() => {
+      jest.advanceTimersByTime(4000);
+    });
+    expect(screen.getByText('3 / 19')).toBeInTheDocument();
+
+    // Keyboard ArrowRight pauses slideshow immediately
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByText('4 / 19')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: /reproducir presentación automática/i,
+      })
+    ).toHaveAttribute('aria-pressed', 'false');
+
+    // Restart slideshow then click thumbnail -> pauses automatically
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /reproducir presentación automática/i,
+      })
+    );
+    fireEvent.click(screen.getByRole('button', { name: /ver evidencia 1:/i }));
+    expect(screen.getByText('1 / 19')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: /reproducir presentación automática/i,
+      })
+    ).toHaveAttribute('aria-pressed', 'false');
+
+    // Restart slideshow then change viewport filter -> pauses automatically
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /reproducir presentación automática/i,
+      })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Móvil (5)' }));
+    expect(screen.getByText('1 / 5')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: /reproducir presentación automática/i,
+      })
+    ).toHaveAttribute('aria-pressed', 'false');
+
+    // Restart slideshow then pause via button
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /reproducir presentación automática/i,
+      })
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /pausar presentación automática/i,
+      })
+    );
+    act(() => {
+      jest.advanceTimersByTime(8000);
+    });
+    expect(screen.getByText('1 / 5')).toBeInTheDocument();
+
+    // Close and reopen resets slideshow to paused
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /reproducir presentación automática/i,
+      })
+    );
+    rerender(
+      <I18nProvider initialLocale="en">
+        <AccessibilityProvider>
+          <div data-testid="app-wrapper">
+            <ProjectDetailModal project={null} onClose={onClose} />
+          </div>
+        </AccessibilityProvider>
+      </I18nProvider>
+    );
+    rerender(
+      <I18nProvider initialLocale="en">
+        <AccessibilityProvider>
+          <div data-testid="app-wrapper">
+            <ProjectDetailModal project={project} onClose={onClose} />
+          </div>
+        </AccessibilityProvider>
+      </I18nProvider>
+    );
+    expect(
+      screen.getByRole('button', { name: /play automatic slideshow/i })
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  // spec:0002#RF-09 #RF-10
+  it('opens zoom lightbox with z-[110], closes zoom first on Escape before closing modal, and renders EN + empty fallback', () => {
     const onClose = jest.fn();
     renderModal(buildMisakProject(true), onClose, 'en');
 
     fireEvent.click(screen.getByRole('button', { name: /zoom image/i }));
-    expect(
-      screen.getByRole('button', { name: /close zoomed view/i })
-    ).toBeInTheDocument();
+    const zoomCloseBtn = screen.getByRole('button', {
+      name: /close zoomed view/i,
+    });
+    expect(zoomCloseBtn).toBeInTheDocument();
+    expect(zoomCloseBtn.closest('[role="dialog"]')).toHaveClass('z-[110]');
 
     // First Escape closes zoom only
     fireEvent.keyDown(window, { key: 'Escape' });

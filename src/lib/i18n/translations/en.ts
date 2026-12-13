@@ -95,6 +95,7 @@ export const en: Translation = {
     viewCountSingle: '1 view',
     openDetailsAria: 'View case study for {{title}}',
     demoAria: 'Open live demo for {{title}}',
+    githubAria: 'View source code on GitHub for {{title}}',
     downloadApkAria: 'Download APK for {{title}}',
     categories: {
       all: 'All',
@@ -123,6 +124,10 @@ export const en: Translation = {
       imageCounter: '{{current}} / {{total}}',
       zoomIn: 'Zoom image',
       zoomOut: 'Close zoomed view',
+      playLabel: 'Play',
+      pauseLabel: 'Pause',
+      playSlideshow: 'Play automatic slideshow',
+      pauseSlideshow: 'Pause automatic slideshow',
       emptyGallery:
         'Screenshots for this project are being updated and will be available soon.',
       thumbnailsLabel: 'Project evidence thumbnails',

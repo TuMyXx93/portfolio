@@ -204,12 +204,51 @@ describe('Projects section', () => {
   });
 
   // spec:0002#RF-01 #RF-10
-  it('opens ProjectDetailModal from semantic Case Study button and falls back cleanly when no props passed', () => {
-    renderProjects('es');
+  it('opens ProjectDetailModal from Stretched Link Case Study button, keeps secondary links elevated above overlay, uses clean Misak copy, and falls back without props', () => {
+    const { container } = renderProjects('es');
+
+    const articles = container.querySelectorAll('article');
+    expect(articles).toHaveLength(4);
+    articles.forEach(article => {
+      expect(article).toHaveClass('relative');
+      expect(article).not.toHaveAttribute('role', 'button');
+      expect(article.onclick).toBeNull();
+    });
 
     const misakBtn = screen.getByRole('button', {
       name: /ver caso de estudio de wamtɵrmarɵpik/i,
     });
+    expect(misakBtn).toHaveClass(
+      'after:absolute',
+      'after:inset-0',
+      "after:content-['']"
+    );
+
+    const misakDemoLink = screen.getByRole('link', {
+      name: /abrir demo en vivo de wamtɵrmarɵpik/i,
+    });
+    expect(misakDemoLink).toHaveClass('relative', 'z-10');
+
+    const misakGithubLink = screen.getByRole('link', {
+      name: /ver código fuente en github de wamtɵrmarɵpik/i,
+    });
+    expect(misakGithubLink).toHaveClass('relative', 'z-10');
+
+    const apkLink = screen.getByRole('link', {
+      name: /descargar apk de tsatsɵ musik/i,
+    });
+    expect(apkLink).toHaveClass('relative', 'z-10');
+
+    const misakProject = PROJECTS.find(p => p.slug === 'misak-dictionary');
+    expect(misakProject?.architectureDetails?.es).toContain(
+      'visor multimedia nativo accesible'
+    );
+    expect(misakProject?.architectureDetails?.en).toContain(
+      'accessible native media lightbox'
+    );
+    expect(misakProject?.architectureDetails?.es).not.toContain('<dialog>');
+    expect(misakProject?.architectureDetails?.en).not.toContain('<dialog>');
+
     fireEvent.click(misakBtn);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();

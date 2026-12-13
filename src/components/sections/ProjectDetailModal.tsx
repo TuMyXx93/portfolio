@@ -3,9 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ProjectWithMedia } from '@/types';
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '@/components/common/Button';
 import { useTranslation } from '@/lib/i18n/useTranslation';
 import { useAdvancedAccessibility } from '@/contexts/AccessibilityContext';
+
+const SLIDESHOW_INTERVAL_MS = 4000;
 
 interface ProjectDetailModalProps {
   project: ProjectWithMedia | null;
@@ -39,8 +42,10 @@ export const ProjectDetailModal = ({
   const [isImageLoading, setIsImageLoading] = useState(false);
   const [imageLoadError, setImageLoadError] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   const modalRef = useRef<HTMLDivElement>(null);
+  const zoomCloseRef = useRef<HTMLButtonElement>(null);
   const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const touchStartXRef = useRef<number | null>(null);
 
@@ -49,6 +54,7 @@ export const ProjectDetailModal = ({
     setViewportFilter('all');
     setActiveImgIndex(0);
     setIsZoomed(false);
+    setIsPlaying(false);
     setImageLoadError(false);
     setIsImageLoading(Boolean(project?.media?.length));
   }
@@ -63,6 +69,8 @@ export const ProjectDetailModal = ({
       ? Math.min(activeImgIndex, filteredMedia.length - 1)
       : 0;
   const activeMedia = filteredMedia[safeIndex];
+  const isSlideshowPlaying =
+    Boolean(project) && isPlaying && filteredMedia.length > 1 && !isZoomed;
 
   const selectIndex = useCallback(
     (nextIndex: number) => {
@@ -70,6 +78,7 @@ export const ProjectDetailModal = ({
       const normalized =
         ((nextIndex % filteredMedia.length) + filteredMedia.length) %
         filteredMedia.length;
+      setIsPlaying(false);
       setActiveImgIndex(normalized);
       setImageLoadError(false);
       setIsImageLoading(true);
@@ -86,11 +95,22 @@ export const ProjectDetailModal = ({
   }, [safeIndex, selectIndex]);
 
   const handleFilterChange = (nextFilter: ViewportFilter) => {
+    setIsPlaying(false);
     setViewportFilter(nextFilter);
     setActiveImgIndex(0);
     setImageLoadError(false);
     setIsImageLoading(true);
   };
+
+  useEffect(() => {
+    if (!isSlideshowPlaying) return;
+    const intervalId = window.setInterval(() => {
+      setActiveImgIndex(prev => (prev + 1) % filteredMedia.length);
+      setImageLoadError(false);
+    }, SLIDESHOW_INTERVAL_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, [isSlideshowPlaying, filteredMedia.length]);
 
   useEffect(() => {
     const activeThumb = thumbnailRefs.current[safeIndex];
@@ -102,6 +122,12 @@ export const ProjectDetailModal = ({
       });
     }
   }, [safeIndex, shouldAnimate, viewportFilter]);
+
+  useEffect(() => {
+    if (isZoomed) {
+      zoomCloseRef.current?.focus();
+    }
+  }, [isZoomed]);
 
   useEffect(() => {
     if (!project) return;
@@ -154,29 +180,36 @@ export const ProjectDetailModal = ({
         }
       }
 
-      if (e.key === 'Tab' && modalRef.current) {
-        const focusable = Array.from(
-          modalRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-          )
-        );
-        if (focusable.length === 0) {
+      if (e.key === 'Tab') {
+        if (isZoomed) {
           e.preventDefault();
+          zoomCloseRef.current?.focus();
           return;
         }
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey) {
-          if (
-            document.activeElement === first ||
-            document.activeElement === modalRef.current
-          ) {
+        if (modalRef.current) {
+          const focusable = Array.from(
+            modalRef.current.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )
+          );
+          if (focusable.length === 0) {
             e.preventDefault();
-            last.focus();
+            return;
           }
-        } else if (document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (e.shiftKey) {
+            if (
+              document.activeElement === first ||
+              document.activeElement === modalRef.current
+            ) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else if (document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
         }
       }
     };
@@ -217,11 +250,15 @@ export const ProjectDetailModal = ({
 
   const hasBothViewports = desktopCount > 0 && mobileCount > 0;
 
-  return (
+  if (typeof document === 'undefined') {
+    return null;
+  }
+
+  return createPortal(
     <AnimatePresence>
       {project && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 md:p-8"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 md:p-8"
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-title"
@@ -331,17 +368,62 @@ export const ProjectDetailModal = ({
                   <div />
                 )}
 
-                {filteredMedia.length > 0 && (
-                  <span
-                    aria-live="polite"
-                    className="px-3 py-1.5 text-xs font-mono text-amber-300 bg-slate-950/70 border border-white/10 rounded-full"
-                  >
-                    {t('projects.modal.imageCounter', {
-                      current: String(safeIndex + 1),
-                      total: String(filteredMedia.length),
-                    })}
-                  </span>
-                )}
+                <div className="flex items-center gap-2 ml-auto">
+                  {filteredMedia.length > 1 && (
+                    <button
+                      type="button"
+                      aria-pressed={isSlideshowPlaying}
+                      aria-label={
+                        isSlideshowPlaying
+                          ? t('projects.modal.pauseSlideshow')
+                          : t('projects.modal.playSlideshow')
+                      }
+                      onClick={() => setIsPlaying(prev => !prev)}
+                      className={`inline-flex items-center gap-1.5 min-w-[44px] min-h-[44px] px-3.5 py-2 text-xs sm:text-sm font-medium rounded-full border transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none ${
+                        isSlideshowPlaying
+                          ? 'bg-amber-400/20 text-amber-300 border-amber-400/50'
+                          : 'bg-white/5 text-gray-200 border-white/10 hover:bg-white/10'
+                      }`}
+                    >
+                      {isSlideshowPlaying ? (
+                        <svg
+                          className="w-3.5 h-3.5 shrink-0"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z" />
+                        </svg>
+                      ) : (
+                        <svg
+                          className="w-3.5 h-3.5 shrink-0"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path d="M8 5v14l11-7-11-7z" />
+                        </svg>
+                      )}
+                      <span>
+                        {isSlideshowPlaying
+                          ? t('projects.modal.pauseLabel')
+                          : t('projects.modal.playLabel')}
+                      </span>
+                    </button>
+                  )}
+
+                  {filteredMedia.length > 0 && (
+                    <span
+                      aria-live="polite"
+                      className="px-3 py-1.5 text-xs font-mono text-amber-300 bg-slate-950/70 border border-white/10 rounded-full"
+                    >
+                      {t('projects.modal.imageCounter', {
+                        current: String(safeIndex + 1),
+                        total: String(filteredMedia.length),
+                      })}
+                    </span>
+                  )}
+                </div>
               </div>
             )}
 
@@ -439,7 +521,10 @@ export const ProjectDetailModal = ({
               {activeMedia && !imageLoadError && (
                 <button
                   type="button"
-                  onClick={() => setIsZoomed(true)}
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setIsZoomed(true);
+                  }}
                   className="absolute bottom-3 right-3 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-black/70 hover:bg-amber-400 hover:text-black text-white transition-colors backdrop-blur-xs z-20 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
                   aria-label={t('projects.modal.zoomIn')}
                 >
@@ -507,44 +592,6 @@ export const ProjectDetailModal = ({
                     </button>
                   );
                 })}
-              </div>
-            )}
-
-            {/* Zoom Lightbox Overlay */}
-            {isZoomed && activeMedia && (
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={activeMedia.alt[locale]}
-                className="fixed inset-0 z-[60] bg-black/95 flex flex-col items-center justify-center p-4 sm:p-8"
-              >
-                <div className="w-full max-w-6xl flex items-center justify-between mb-3">
-                  <span className="text-sm text-gray-200">
-                    {activeMedia.caption[locale]} (
-                    {t('projects.modal.imageCounter', {
-                      current: String(safeIndex + 1),
-                      total: String(filteredMedia.length),
-                    })}
-                    )
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsZoomed(false)}
-                    className="min-w-[44px] min-h-[44px] px-4 rounded-full bg-white/10 hover:bg-amber-400 hover:text-black text-white text-sm font-medium transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
-                    aria-label={t('projects.modal.zoomOut')}
-                  >
-                    {t('projects.modal.zoomOut')}
-                  </button>
-                </div>
-                <div className="relative w-full max-w-6xl h-[75vh]">
-                  <Image
-                    src={activeMedia.url}
-                    alt={activeMedia.alt[locale]}
-                    fill
-                    className="object-contain"
-                    sizes="100vw"
-                  />
-                </div>
               </div>
             )}
 
@@ -655,8 +702,48 @@ export const ProjectDetailModal = ({
               )}
             </div>
           </motion.div>
+
+          {/* Zoom Lightbox Overlay */}
+          {isZoomed && activeMedia && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={activeMedia.alt[locale]}
+              className="fixed inset-0 z-[110] bg-black/95 flex flex-col items-center justify-center p-4 sm:p-8"
+            >
+              <div className="w-full max-w-6xl flex items-center justify-between mb-3">
+                <span className="text-sm text-gray-200">
+                  {activeMedia.caption[locale]} (
+                  {t('projects.modal.imageCounter', {
+                    current: String(safeIndex + 1),
+                    total: String(filteredMedia.length),
+                  })}
+                  )
+                </span>
+                <button
+                  ref={zoomCloseRef}
+                  type="button"
+                  onClick={() => setIsZoomed(false)}
+                  className="min-w-[44px] min-h-[44px] px-4 rounded-full bg-white/10 hover:bg-amber-400 hover:text-black text-white text-sm font-medium transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus:outline-none"
+                  aria-label={t('projects.modal.zoomOut')}
+                >
+                  {t('projects.modal.zoomOut')}
+                </button>
+              </div>
+              <div className="relative w-full max-w-6xl h-[75vh]">
+                <Image
+                  src={activeMedia.url}
+                  alt={activeMedia.alt[locale]}
+                  fill
+                  className="object-contain"
+                  sizes="100vw"
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };

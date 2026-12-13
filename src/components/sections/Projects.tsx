@@ -32,7 +32,7 @@ const ProjectCard = ({ project, index, onOpenDetails }: ProjectCardProps) => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
       transition={{ duration: 0.3, delay: index * 0.05 }}
-      className="group relative w-full mx-auto bg-slate-800/80 border border-white/10 hover:border-amber-400/40 rounded-2xl p-5 transition-colors duration-200 hover:ring-1 hover:ring-amber-400/30 flex flex-col justify-between"
+      className="group relative w-full mx-auto bg-slate-800/80 border border-white/10 hover:border-amber-400/40 focus-within:border-amber-400/60 focus-within:ring-2 focus-within:ring-amber-400/30 rounded-2xl p-5 transition-colors duration-200 hover:ring-1 hover:ring-amber-400/30 flex flex-col justify-between"
     >
       <div>
         <div className="relative w-full aspect-video rounded-xl overflow-hidden mb-4 border border-white/5 bg-slate-950/90">
@@ -66,57 +66,19 @@ const ProjectCard = ({ project, index, onOpenDetails }: ProjectCardProps) => {
             </div>
           )}
 
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+          />
+
           {mediaCount > 0 && (
-            <span className="absolute top-2.5 right-2.5 z-20 px-2.5 py-1 text-xs font-medium rounded-full bg-slate-950/85 text-amber-300 border border-amber-400/30 backdrop-blur-sm">
+            <span className="pointer-events-none absolute top-2.5 right-2.5 z-[2] px-2.5 py-1 text-xs font-medium rounded-full bg-slate-950/85 text-amber-300 border border-amber-400/30 backdrop-blur-sm">
               {viewsBadge}
             </span>
           )}
-
-          {/* Overlay accesible en hover, focus teclado o touch */}
-          <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-xs z-10">
-            <div className="flex flex-wrap items-center justify-center gap-3 p-2">
-              <Button
-                variant="overlay"
-                size="sm"
-                shape="pill"
-                onClick={() => onOpenDetails(project)}
-                ariaLabel={t('projects.openDetailsAria', { title })}
-                className="min-h-[44px]"
-              >
-                {t('projects.caseStudy')}
-              </Button>
-              {project.demo && (
-                <Button
-                  variant="overlayWhite"
-                  size="sm"
-                  shape="pill"
-                  href={project.demo}
-                  target="_blank"
-                  ariaLabel={t('projects.demoAria', { title })}
-                  className="min-h-[44px]"
-                >
-                  {t('projects.demo')}
-                </Button>
-              )}
-              {project.downloadArtifact && (
-                <Button
-                  variant="overlayWhite"
-                  size="sm"
-                  shape="pill"
-                  href={project.downloadArtifact.url}
-                  target="_blank"
-                  download={project.downloadArtifact.fileName}
-                  ariaLabel={t('projects.downloadApkAria', { title })}
-                  className="min-h-[44px]"
-                >
-                  {t('projects.downloadApk')}
-                </Button>
-              )}
-            </div>
-          </div>
         </div>
 
-        <h3 className="text-lg md:text-xl font-bold mb-2 text-[#F7AB0A]">
+        <h3 className="text-lg md:text-xl font-bold mb-2 text-[#F7AB0A] group-hover:text-amber-300 transition-colors">
           {title}
         </h3>
         <p className="text-gray-300 mb-4 line-clamp-3 text-sm md:text-base leading-relaxed">
@@ -129,7 +91,7 @@ const ProjectCard = ({ project, index, onOpenDetails }: ProjectCardProps) => {
           {project.technologies.map(tech => (
             <span
               key={tech.name}
-              className="px-2.5 py-1 text-xs md:text-sm rounded-full bg-white/5 border border-white/10 text-gray-200 transition-all duration-200 hover:scale-105 hover:bg-white/10 hover:border-amber-400/30 cursor-default flex items-center gap-1.5"
+              className="px-2.5 py-1 text-xs md:text-sm rounded-full bg-white/5 border border-white/10 text-gray-200 flex items-center gap-1.5"
             >
               <span
                 className="w-1.5 h-1.5 rounded-full"
@@ -138,6 +100,57 @@ const ProjectCard = ({ project, index, onOpenDetails }: ProjectCardProps) => {
               {tech.name}
             </span>
           ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-white/10">
+          <button
+            type="button"
+            onClick={() => onOpenDetails(project)}
+            aria-label={t('projects.openDetailsAria', { title })}
+            className="static inline-flex items-center justify-center min-h-[44px] px-4 py-2 text-sm font-medium rounded-full bg-[#F7AB0A] text-black hover:bg-[#F7AB0A]/85 transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 after:content-[''] after:absolute after:inset-0 after:z-[1] after:rounded-2xl"
+          >
+            {t('projects.caseStudy')}
+          </button>
+          {project.demo && (
+            <Button
+              variant="overlayWhite"
+              size="sm"
+              shape="pill"
+              href={project.demo}
+              target="_blank"
+              ariaLabel={t('projects.demoAria', { title })}
+              className="relative z-10 min-h-[44px]"
+            >
+              {t('projects.demo')}
+            </Button>
+          )}
+          {project.downloadArtifact && (
+            <Button
+              variant="overlayWhite"
+              size="sm"
+              shape="pill"
+              href={project.downloadArtifact.url}
+              target="_blank"
+              download={project.downloadArtifact.fileName}
+              ariaLabel={t('projects.downloadApkAria', { title })}
+              className="relative z-10 min-h-[44px]"
+            >
+              {t('projects.downloadApk')}
+            </Button>
+          )}
+          {project.github && (
+            <Button
+              variant="ghost"
+              size="sm"
+              shape="pill"
+              href={project.github}
+              target="_blank"
+              ariaLabel={t('projects.githubAria', { title })}
+              className="relative z-10 min-h-[44px] !text-gray-200 !border-white/20 hover:!border-amber-400 hover:!text-amber-300"
+            >
+              {t('projects.github')}
+            </Button>
+          )}
         </div>
       </div>
     </motion.article>
