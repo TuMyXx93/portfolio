@@ -2,78 +2,89 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
-// import { Inter } from 'next/font/google'; // Commented out to avoid network dependency
-import './globals.css';
-import '../styles/accessibility.css';
-import '../styles/hero.css';
+import '@/app/globals.css';
+import '@/styles/accessibility.css';
+import '@/styles/hero.css';
 import { AccessibilityProvider } from '@/contexts/AccessibilityContext';
+import { Locale } from '@/lib/i18n/config';
+import { getSiteUrl } from '@/lib/site';
 
 // Use system fonts as fallback to avoid Google Fonts API dependency
 const inter = {
   className: 'font-sans',
 };
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://tumidev.com';
+export function buildBaseMetadata(): Metadata {
+  const siteUrl = getSiteUrl();
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: 'TumiDev | Portfolio Profesional',
-  description:
-    'Portfolio profesional de TumiDev - Desarrollador Full Stack especializado en React, Next.js, TypeScript y tecnologías modernas de desarrollo web',
-  keywords: [
-    'desarrollo web',
-    'frontend',
-    'backend',
-    'Next.js',
-    'React',
-    'TypeScript',
-    'full stack',
-    'TumiDev',
-  ],
-  authors: [{ name: 'TumiDev', url: 'https://tumidev.com' }],
-  creator: 'TumiDev',
-  publisher: 'TumiDev',
-  robots: 'index, follow',
-  alternates: {
-    canonical: siteUrl,
-  },
-  manifest: '/manifest.json',
-  icons: {
-    icon: [{ url: '/images/logo.png', type: 'image/png' }],
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'default',
-    title: 'TumiDev Portfolio',
-  },
-  formatDetection: {
-    telephone: false,
-  },
-  openGraph: {
+  return {
+    metadataBase: new URL(siteUrl),
     title: 'TumiDev | Portfolio Profesional',
     description:
-      'Portfolio profesional de TumiDev mostrando proyectos y habilidades en desarrollo web full stack',
-    url: siteUrl,
-    siteName: 'TumiDev Portfolio',
-    images: [
-      {
-        url: '/opengraph-image',
-        width: 1200,
-        height: 630,
-        alt: 'TumiDev Portfolio',
-      },
+      'Portfolio profesional de TumiDev - Desarrollador Full Stack especializado en React, Next.js, TypeScript y tecnologías modernas de desarrollo web',
+    keywords: [
+      'desarrollo web',
+      'frontend',
+      'backend',
+      'Next.js',
+      'React',
+      'TypeScript',
+      'full stack',
+      'TumiDev',
     ],
-    locale: 'es_ES',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'TumiDev | Portfolio Profesional',
-    description: 'Portfolio profesional de TumiDev - Desarrollador Full Stack',
-    images: ['/opengraph-image'],
-    creator: '@tumidev',
-  },
-};
+    authors: [{ name: 'TumiDev', url: siteUrl }],
+    creator: 'TumiDev',
+    publisher: 'TumiDev',
+    robots: 'index, follow',
+    alternates: {
+      canonical: siteUrl,
+    },
+    manifest: '/manifest.json',
+    icons: {
+      icon: [
+        { url: '/images/logo.png', type: 'image/png', sizes: '200x200' },
+        { url: '/icons/icon-192.png', type: 'image/png', sizes: '192x192' },
+        { url: '/icons/icon-512.png', type: 'image/png', sizes: '512x512' },
+      ],
+      apple: [
+        { url: '/icons/icon-192.png', type: 'image/png', sizes: '192x192' },
+      ],
+    },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: 'default',
+      title: 'TumiDev Portfolio',
+    },
+    formatDetection: {
+      telephone: false,
+    },
+    openGraph: {
+      title: 'TumiDev | Portfolio Profesional',
+      description:
+        'Portfolio profesional de TumiDev mostrando proyectos y habilidades en desarrollo web full stack',
+      url: siteUrl,
+      siteName: 'TumiDev Portfolio',
+      images: [
+        {
+          url: '/opengraph-image',
+          width: 1200,
+          height: 630,
+          alt: 'TumiDev Portfolio',
+        },
+      ],
+      locale: 'es_ES',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'TumiDev | Portfolio Profesional',
+      description:
+        'Portfolio profesional de TumiDev - Desarrollador Full Stack',
+      images: ['/opengraph-image'],
+      creator: '@tumidev',
+    },
+  };
+}
 
 function ThemeAndAccessibilityScript() {
   return (
@@ -108,19 +119,25 @@ function ThemeAndAccessibilityScript() {
   );
 }
 
-export default function RootLayout({
-  children,
-}: {
+interface DocumentShellProps {
+  lang: Locale;
   children: React.ReactNode;
-}): React.JSX.Element {
+}
+
+/**
+ * Shared HTML document shell allowing each root layout group to emit the
+ * active SSR language attribute while preserving fonts, analytics and styles.
+ */
+export function DocumentShell({
+  lang,
+  children,
+}: DocumentShellProps): React.JSX.Element {
   return (
-    <html lang="es" className="scroll-smooth dark" suppressHydrationWarning>
+    <html lang={lang} className="scroll-smooth dark" suppressHydrationWarning>
+      {/* App Router root shells manage document <head> directly (Next.js Pages <Head /> does not apply here). */}
+      {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
         <ThemeAndAccessibilityScript />
-        <meta name="theme-color" content="#0a1628" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="TumiDev" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="msapplication-TileColor" content="#0a1628" />
         <meta name="msapplication-tap-highlight" content="no" />
@@ -130,7 +147,6 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <AccessibilityProvider>{children}</AccessibilityProvider>
-        <div id="accessibility-root" />
         <Analytics />
         <SpeedInsights />
       </body>

@@ -1,9 +1,6 @@
 'use client';
 import { Button } from '@/components/common/Button';
 
-// Note: metadata export is not available in client components
-// This will be handled by the layout or through other means
-
 export default function OfflinePage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-custom px-4 sm:px-6">
@@ -18,6 +15,7 @@ export default function OfflinePage() {
                 viewBox="0 0 24 24"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
                 className="text-white sm:w-12 sm:h-12"
               >
                 <path
