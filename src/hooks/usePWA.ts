@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface PWAInstallPrompt {
   prompt: () => Promise<void>;
@@ -19,7 +19,14 @@ interface PWAActions {
   shareApp: () => Promise<void>;
 }
 
-export function usePWA(): PWAState & PWAActions {
+export interface UsePWAOptions {
+  enableServiceWorker?: boolean;
+  onReload?: () => void;
+}
+
+export function usePWA(options: UsePWAOptions = {}): PWAState & PWAActions {
+  const enableServiceWorker =
+    options.enableServiceWorker ?? process.env.NODE_ENV === 'production';
   const [isInstallable, setIsInstallable] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
@@ -27,6 +34,15 @@ export function usePWA(): PWAState & PWAActions {
   const [deferredPrompt, setDeferredPrompt] = useState<PWAInstallPrompt | null>(
     null
   );
+  const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
+  const hadControllerRef = useRef(false);
+  const onReloadRef = useRef<() => void>(
+    options.onReload ?? (() => window.location.reload())
+  );
+
+  useEffect(() => {
+    onReloadRef.current = options.onReload ?? (() => window.location.reload());
+  }, [options.onReload]);
 
   useEffect(() => {
     // Verificar si ya está instalado
@@ -46,38 +62,43 @@ export function usePWA(): PWAState & PWAActions {
       setIsOnline(navigator.onLine);
     };
 
-    // Registrar Service Worker (únicamente en entorno de producción)
+    // Solo recargar cuando ya existía un controller activo (evita recarga en primera visita)
+    const handleControllerChange = () => {
+      if (!hadControllerRef.current) {
+        hadControllerRef.current = true;
+        return;
+      }
+      onReloadRef.current();
+    };
+
+    // Registrar Service Worker (únicamente en entorno de producción o habilitado por opción)
     const registerServiceWorker = async () => {
-      if (
-        'serviceWorker' in navigator &&
-        process.env.NODE_ENV === 'production'
-      ) {
+      const sw =
+        typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined;
+      if (sw && enableServiceWorker) {
+        hadControllerRef.current = Boolean(sw.controller);
+        sw.addEventListener('controllerchange', handleControllerChange);
+
         try {
-          const registration = await navigator.serviceWorker.register(
-            '/sw.js',
-            {
-              scope: '/',
-            }
-          );
+          const registration = await sw.register('/sw.js', {
+            scope: '/',
+          });
+          registrationRef.current = registration;
+
+          if (registration.waiting) {
+            setUpdateAvailable(true);
+          }
 
           // Verificar actualizaciones
           registration.addEventListener('updatefound', () => {
             const newWorker = registration.installing;
             if (newWorker) {
               newWorker.addEventListener('statechange', () => {
-                if (
-                  newWorker.state === 'installed' &&
-                  navigator.serviceWorker.controller
-                ) {
+                if (newWorker.state === 'installed' && sw.controller) {
                   setUpdateAvailable(true);
                 }
               });
             }
-          });
-
-          // Escuchar cambios de estado
-          navigator.serviceWorker.addEventListener('controllerchange', () => {
-            window.location.reload();
           });
         } catch (error) {
           console.error('Error registrando Service Worker:', error);
@@ -109,8 +130,13 @@ export function usePWA(): PWAState & PWAActions {
       );
       window.removeEventListener('online', updateOnlineStatus);
       window.removeEventListener('offline', updateOnlineStatus);
+      const sw =
+        typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined;
+      if (sw) {
+        sw.removeEventListener('controllerchange', handleControllerChange);
+      }
     };
-  }, []);
+  }, [enableServiceWorker]);
 
   const installApp = async () => {
     if (!deferredPrompt) {
@@ -133,8 +159,17 @@ export function usePWA(): PWAState & PWAActions {
   };
 
   const updateApp = () => {
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage({ type: 'SKIP_WAITING' });
+    const sw =
+      typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined;
+    if (!sw) return;
+    if (registrationRef.current?.waiting) {
+      registrationRef.current.waiting.postMessage({ type: 'SKIP_WAITING' });
+      return;
+    }
+    if (typeof sw.getRegistration === 'function') {
+      void sw.getRegistration().then(registration => {
+        registration?.waiting?.postMessage({ type: 'SKIP_WAITING' });
+      });
     }
   };
 

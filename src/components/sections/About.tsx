@@ -4,11 +4,17 @@ import { motion, useInView } from 'framer-motion';
 import { useRef } from 'react';
 import { useTranslation } from '@/lib/i18n/useTranslation';
 import { Button } from '@/components/common/Button';
+import { getR2PublicBaseUrl } from '@/lib/r2/config';
 
 export const About = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, amount: 0.2 });
   const { t, locale } = useTranslation();
+  const r2BaseUrl = getR2PublicBaseUrl();
+  const cvHref =
+    locale === 'en'
+      ? `${r2BaseUrl}/CV/CV-WilsonTumina-EN.pdf`
+      : `${r2BaseUrl}/CV/CV-WilsonTumina-ES.pdf`;
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -61,11 +67,7 @@ export const About = () => {
                 variant="primary"
                 size="md"
                 shape="pill"
-                href={
-                  locale === 'en'
-                    ? 'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/CV/CV-WilsonTumina-1064435224-EN.pdf'
-                    : 'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/CV/CV-WilsonTumina-1064435224-ES.pdf'
-                }
+                href={cvHref}
                 download={true}
                 target="_blank"
                 rel="noopener noreferrer"
