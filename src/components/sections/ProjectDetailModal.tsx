@@ -1,13 +1,13 @@
 'use client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Project } from '@/types';
+import { ProjectWithMedia } from '@/types';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { useTranslation } from '@/lib/i18n/useTranslation';
 
 interface ProjectDetailModalProps {
-  project: Project | null;
+  project: ProjectWithMedia | null;
   onClose: () => void;
 }
 
@@ -15,13 +15,8 @@ export const ProjectDetailModal = ({
   project,
   onClose,
 }: ProjectDetailModalProps) => {
-  const { t } = useTranslation();
-  const imagesList =
-    project?.images && project.images.length > 0
-      ? project.images
-      : project
-        ? [project.image]
-        : [];
+  const { t, locale } = useTranslation();
+  const imagesList = project?.media ?? [];
   const [activeImgIndex, setActiveImgIndex] = useState(0);
   const [prevProjectId, setPrevProjectId] = useState(project?.id);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -30,14 +25,6 @@ export const ProjectDetailModal = ({
     setPrevProjectId(project?.id);
     setActiveImgIndex(0);
   }
-
-  useEffect(() => {
-    if (!project || imagesList.length <= 1) return;
-    const timer = setInterval(() => {
-      setActiveImgIndex(prev => (prev + 1) % imagesList.length);
-    }, 4000);
-    return () => clearInterval(timer);
-  }, [project, imagesList.length]);
 
   useEffect(() => {
     if (!project) return;
@@ -156,42 +143,48 @@ export const ProjectDetailModal = ({
                 id="modal-title"
                 className="text-2xl md:text-3xl font-bold text-white"
               >
-                {project.title}
+                {project.title[locale]}
               </h2>
             </div>
 
             {/* Image Preview / Slider */}
-            <div className="relative w-full aspect-video rounded-xl overflow-hidden mb-6 border border-white/10 shadow-lg group">
-              <AnimatePresence mode="popLayout">
-                <motion.div
-                  key={imagesList[activeImgIndex]}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.6 }}
-                  className="absolute inset-0"
-                >
-                  <Image
-                    src={imagesList[activeImgIndex]}
-                    alt={`${project.title} - Vista ${activeImgIndex + 1}`}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 768px) 100vw, 800px"
-                  />
-                </motion.div>
-              </AnimatePresence>
+            <div className="relative w-full aspect-video rounded-xl overflow-hidden mb-6 border border-white/10 shadow-lg bg-slate-950/90 group">
+              {imagesList.length > 0 && imagesList[activeImgIndex] ? (
+                <AnimatePresence mode="popLayout">
+                  <motion.div
+                    key={imagesList[activeImgIndex].url}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.4 }}
+                    className="absolute inset-0"
+                  >
+                    <Image
+                      src={imagesList[activeImgIndex].url}
+                      alt={imagesList[activeImgIndex].alt[locale]}
+                      fill
+                      className="object-contain"
+                      sizes="(max-width: 768px) 100vw, 800px"
+                    />
+                  </motion.div>
+                </AnimatePresence>
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-gray-300">
+                  {t('projects.modal.emptyGallery')}
+                </div>
+              )}
 
-              {/* Botones de navegación manual si hay más de 1 imagen */}
               {imagesList.length > 1 && (
                 <>
                   <button
+                    type="button"
                     onClick={() =>
                       setActiveImgIndex(
                         prev =>
                           (prev - 1 + imagesList.length) % imagesList.length
                       )
                     }
-                    className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/60 hover:bg-amber-400 hover:text-black text-white transition-colors backdrop-blur-xs z-20"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-black/60 hover:bg-amber-400 hover:text-black text-white transition-colors backdrop-blur-xs z-20"
                     aria-label={t('projects.modal.prevView')}
                   >
                     <svg
@@ -199,6 +192,7 @@ export const ProjectDetailModal = ({
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
+                      aria-hidden="true"
                     >
                       <path
                         strokeLinecap="round"
@@ -209,10 +203,11 @@ export const ProjectDetailModal = ({
                     </svg>
                   </button>
                   <button
+                    type="button"
                     onClick={() =>
                       setActiveImgIndex(prev => (prev + 1) % imagesList.length)
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/60 hover:bg-amber-400 hover:text-black text-white transition-colors backdrop-blur-xs z-20"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-black/60 hover:bg-amber-400 hover:text-black text-white transition-colors backdrop-blur-xs z-20"
                     aria-label={t('projects.modal.nextView')}
                   >
                     <svg
@@ -220,6 +215,7 @@ export const ProjectDetailModal = ({
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
+                      aria-hidden="true"
                     >
                       <path
                         strokeLinecap="round"
@@ -229,22 +225,6 @@ export const ProjectDetailModal = ({
                       />
                     </svg>
                   </button>
-
-                  {/* Indicadores flotantes inferiores */}
-                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/10">
-                    {imagesList.map((_, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setActiveImgIndex(idx)}
-                        className={`h-2 rounded-full transition-all duration-300 ${
-                          idx === activeImgIndex
-                            ? 'w-6 bg-amber-400'
-                            : 'w-2 bg-white/40 hover:bg-white'
-                        }`}
-                        aria-label={`Ir a la vista ${idx + 1}`}
-                      />
-                    ))}
-                  </div>
                 </>
               )}
             </div>
@@ -255,7 +235,7 @@ export const ProjectDetailModal = ({
                 {t('projects.modal.overview')}
               </h3>
               <p className="text-gray-200 text-base leading-relaxed">
-                {project.description}
+                {project.description[locale]}
               </p>
             </div>
 
@@ -268,6 +248,7 @@ export const ProjectDetailModal = ({
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
+                    aria-hidden="true"
                   >
                     <path
                       strokeLinecap="round"
@@ -279,7 +260,7 @@ export const ProjectDetailModal = ({
                   {t('projects.modal.architecture')}
                 </h3>
                 <p className="text-gray-300 text-sm md:text-base leading-relaxed">
-                  {project.architectureDetails}
+                  {project.architectureDetails[locale]}
                 </p>
               </div>
             )}
@@ -314,7 +295,10 @@ export const ProjectDetailModal = ({
                   shape="pill"
                   href={project.github}
                   target="_blank"
-                  ariaLabel={`Código en GitHub de ${project.title}`}
+                  className="!text-gray-200 !border-white/25 hover:!border-amber-400 hover:!text-amber-300"
+                  ariaLabel={t('projects.modal.githubAria', {
+                    title: project.title[locale],
+                  })}
                 >
                   {t('projects.modal.github')}
                 </Button>
@@ -326,12 +310,26 @@ export const ProjectDetailModal = ({
                   shape="pill"
                   href={project.demo}
                   target="_blank"
-                  download={project.demo.endsWith('.apk') ? true : undefined}
-                  ariaLabel={`Descargar o probar demo de ${project.title}`}
+                  ariaLabel={t('projects.modal.demoAria', {
+                    title: project.title[locale],
+                  })}
                 >
-                  {project.demo.endsWith('.apk')
-                    ? t('projects.modal.downloadApk')
-                    : t('projects.modal.demo')}
+                  {t('projects.modal.demo')}
+                </Button>
+              )}
+              {project.downloadArtifact && (
+                <Button
+                  variant="primary"
+                  size="md"
+                  shape="pill"
+                  href={project.downloadArtifact.url}
+                  target="_blank"
+                  download={project.downloadArtifact.fileName}
+                  ariaLabel={t('projects.modal.downloadApkAria', {
+                    title: project.title[locale],
+                  })}
+                >
+                  {t('projects.modal.downloadApk')}
                 </Button>
               )}
             </div>

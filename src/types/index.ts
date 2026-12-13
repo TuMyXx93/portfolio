@@ -50,19 +50,7 @@ export interface ProjectWithMedia extends ProjectDefinition {
   downloadArtifact?: ProjectDownloadArtifact;
 }
 
-export interface Project {
-  id: number;
-  title: string;
-  description: string;
-  image: string;
-  images?: string[];
-  technologies: Technology[];
-  github?: string;
-  demo?: string;
-  featured?: boolean;
-  category?: 'fullstack' | 'frontend' | 'backend' | 'ai' | 'mobile';
-  architectureDetails?: string;
-}
+export type Project = ProjectWithMedia;
 
 export interface Technology {
   name: string;
