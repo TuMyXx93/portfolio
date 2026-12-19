@@ -48,3 +48,8 @@ updates:
     labels:
       - github-actions
       - automated
+    # Keep all github/codeql-action/* steps (init, analyze) on the same version per workflow run.
+    groups:
+      codeql-action:
+        patterns:
+          - 'github/codeql-action*'

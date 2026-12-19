@@ -68,13 +68,17 @@ describe('LanguageSelector', () => {
     expect(button).toHaveAttribute('aria-haspopup', 'listbox');
   });
 
-  test('shows only current language reference code without full language names', () => {
+  test('shows only current language reference code visibly while keeping an accessible name', () => {
     renderWithProvider(<LanguageSelector />);
 
     const button = screen.getByRole('button');
-    expect(button).toHaveTextContent('ES');
-    expect(button).not.toHaveTextContent('Español');
-    expect(button).not.toHaveTextContent('English');
+    const visibleCode = button.querySelector('span:not(.sr-only)');
+    const srOnly = button.querySelector('span.sr-only');
+
+    expect(button).not.toHaveAttribute('aria-label');
+    expect(visibleCode).toHaveTextContent(/^ES$/);
+    expect(srOnly).toHaveTextContent('— Idioma: Español');
+    expect(button).toHaveAccessibleName('ES — Idioma: Español');
   });
 
   test('opens dropdown when clicked with compact code options', () => {
@@ -85,8 +89,17 @@ describe('LanguageSelector', () => {
 
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     expect(screen.getByText('EN')).toBeInTheDocument();
-    expect(screen.queryByText('Español')).not.toBeInTheDocument();
-    expect(screen.queryByText('English')).not.toBeInTheDocument();
+    const options = screen.getAllByRole('option');
+    expect(options[0].querySelector('span:not(.sr-only)')).toHaveTextContent(
+      /^ES$/
+    );
+    expect(options[1].querySelector('span:not(.sr-only)')).toHaveTextContent(
+      /^EN$/
+    );
+    expect(options[0]).not.toHaveAttribute('aria-label');
+    expect(options[1]).not.toHaveAttribute('aria-label');
+    expect(options[0]).toHaveAccessibleName('ES — Español');
+    expect(options[1]).toHaveAccessibleName('EN — English');
   });
 
   test('shows all available language codes in dropdown', () => {
@@ -110,7 +123,10 @@ describe('LanguageSelector', () => {
     const englishOption = screen.getByRole('option', { name: /english/i });
     fireEvent.click(englishOption);
 
-    expect(button).toHaveTextContent('EN');
+    expect(button.querySelector('span:not(.sr-only)')).toHaveTextContent(
+      /^EN$/
+    );
+    expect(button).toHaveAccessibleName('EN — Language: English');
   });
 
   test('closes dropdown after selecting language', () => {

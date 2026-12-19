@@ -102,12 +102,14 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         ref={triggerRef}
         onClick={() => setIsOpen(prev => !prev)}
         className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-amber-400/30 bg-[#0d1c30]/80 hover:bg-amber-400/15 hover:border-amber-400 text-amber-400 backdrop-blur-sm transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer"
-        aria-label={`${t('nav.language')}: ${languageNames[locale]}`}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
       >
         <span className="text-xs sm:text-sm font-semibold tracking-wider uppercase">
           {languageCodes[locale]}
+        </span>
+        <span className="sr-only">
+          {` — ${t('nav.language')}: ${languageNames[locale]}`}
         </span>
         <svg
           className={`w-3.5 h-3.5 transition-transform ${
@@ -168,12 +170,12 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                       : 'text-gray-200 hover:bg-white/10 hover:text-amber-300'
                   }`}
                   role="option"
-                  aria-label={languageNames[lng]}
                   aria-selected={locale === lng}
                 >
                   <span className="text-xs sm:text-sm tracking-wider uppercase">
                     {languageCodes[lng]}
                   </span>
+                  <span className="sr-only">{` — ${languageNames[lng]}`}</span>
                   {locale === lng && (
                     <svg
                       className="w-3.5 h-3.5 text-amber-400"
