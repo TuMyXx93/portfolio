@@ -7,8 +7,16 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/spec/
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
 ### Added
 
+- **Galerías dinámicas desde Cloudflare R2 (`PR #47`, `[spec:0002]`, `ADR-0008`):**
+  - Servicio server-side en `src/lib/r2/` (`aws4fetch` + `fast-xml-parser`) con `ListObjectsV2` paginado, caché `unstable_cache` (ISR `3600s`), validación Zod de `r2Prefix`, allowlist estricta de imágenes raster (excluyendo `.svg` y binarios), artefacto `.apk` separado, ordenamiento numérico natural, clasificación desktop/móvil y URLs versionadas con `?v=<shortEtag>`.
+  - Ficha bilingüe (`es`/`en`) actualizada de **Wamtɵrmarɵpik — Diccionario Cultural Misak** con enlace de producción (`https://misak-dictionary.pages.dev`) y rutas PDF de CV desde `NEXT_PUBLIC_R2_PUBLIC_URL` (`/CV/CV-WilsonTumina-ES.pdf` y `-EN.pdf`).
+  - Modal de galería accesible (`ProjectDetailModal.tsx`) para 19+ evidencias con tarjetas Stretched Link, filtros `Todas` / `Escritorio` / `Móvil`, tira de miniaturas, navegación por teclado y táctil, control Play/Pause opcional y Lightbox móvil táctil.
+  - Ecosistema híbrido de agentes con adapter ligero `.agents/skills/portfolio-orchestrator/SKILL.md`, comando `.opencode/commands/converge.md` y checks 7 y 8 en `tools/check-doc-drift.mjs` (`PR #48`).
+  - Multi-root layouts (`src/app/(default)/layout.tsx` y `src/app/[locale]/layout.tsx`) con `DocumentShell`, `experimental.globalNotFound`, `src/lib/site.ts` (`NEXT_PUBLIC_APP_URL`) e iconos PWA `192×192` y `512×512` en `public/icons/` (`PR #48`).
 - **Integración de envío de correo en tiempo real (Fase 6A)**:
   - Instalado SDK oficial de `resend` (v6.18.1).
   - Conectado `/api/contact` con el servicio Resend (`resend.emails.send()`).
@@ -17,6 +25,13 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/spec/
 
 ### Changed
 
+- **Hardening de accesibilidad, UI, i18n, CSS y CI/CD (`PR #48`):**
+  - Contraste WCAG 2.2 AA en `Button.tsx` (`submit`/`ghost`) y `Footer.tsx`; Hero LCP y jerarquía de encabezados (`<p>` antes de `<h1>` no vacío en SSR); `PWAInstallButton` reubicado; paridad `es`/`en` en navegación, componentes de accesibilidad, banners PWA, `/offline` y `/not-found`; navegación por teclado y cierre en desktop en `LanguageSelector`; validación cliente Zod (`contactSchema`) en `ContactForm`; `eslint-config-next/typescript` habilitado y `useTranslation.tsx` tipado sin `any`.
+  - `AccessibilityContext.tsx`, `accessibility.css` y `ADR-0004` simplificados a preferencias OS (`matchMedia`) + live regions, eliminando código muerto de 4 cuadrantes; migración Tailwind v4 CSS-first (`@theme` + `@custom-variant dark` en `globals.css`), eliminación de `tailwind.config.js` y poda de CSS muerto en `hero.css`.
+  - Unificado handle `@TuMyXx93` en `CODEOWNERS`, `dependabot.yml` (`target-branch: dev`), `CONTRIBUTING.md`, `.engramrc.json` (`syncEnabled: false`), `CHANGELOG.md` y runbooks; `VERCEL_TOKEN` movido a `env:` en `deploy.yml`, `spec-integrity` sin `pnpm install` en `ci-cd.yml` y eliminado `continue-on-error: true` en `lighthouse.yml`.
+  - Limpieza de `jest.setup.js`, mock `onNavigate` y cobertura de teclado en `LanguageSelector.test.tsx`, y ampliación de `e2e/smoke.spec.ts` (`<html lang="es|en">`, `og:image`/`twitter:image`, iconos del manifest y `axe-core` en `/es`, `/en` y `360×800`).
+- **Experiencia bilingüe y telemetría Vercel (`PR #47`):**
+  - `EXPERIENCE_ITEMS` localizado (`es`/`en`) y actualizado con la entrada de **Diccionario Cultural Misak**; contraste mejorado en `Timeline.tsx`; migración de `@vercel/analytics/react` a `@vercel/analytics/next`.
 - **Actualizaciones Major de dependencias**:
   - `framer-motion` a `13.0.0` (Unified Motion).
   - `zod` a `4.4.3` con migración de API en `src/app/api/contact/route.ts` (`result.error.issues`).
@@ -34,7 +49,16 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/spec/
 
 ### Fixed
 
+- **Hardening de SSR, PWA, foco y estabilidad (`PR #47` y `PR #48`):**
+  - `public/sw.js` con caché `Stale-While-Revalidate` acotada para imágenes y bypass `/_vercel/`; `usePWA.ts` corregido para enviar `SKIP_WAITING` a `registration.waiting`.
+  - Corrección de race condition de `localStorage` bajo React 19 StrictMode en `AccessibilityContext.tsx` (`hasLoadedPreferences`).
+  - `opengraph-image/route.tsx` desacoplado de `request`/`searchParams` bajo `force-static`; separación `"any"` / `"maskable"` en `public/manifest.json`.
 - **Migración de API Zod v4 en Contact API**: sustituida la propiedad obsoleta `result.error.errors` por `result.error.issues` en `src/app/api/contact/route.ts`.
+
+### Security
+
+- CSP y `images.remotePatterns` derivados dinámicamente desde `NEXT_PUBLIC_R2_PUBLIC_URL` + `https://va.vercel-scripts.com` en `next.config.js` (`PR #47`).
+- `compiler.removeConsole` preserva `['error', 'warn']`; `rateLimiter.ts` sanitiza errores (`name`/`code`) sin volcar objetos SDK crudos; `/api/contact` prioriza `x-vercel-forwarded-for` y `x-real-ip` antes de `x-forwarded-for`; exclusión de `.avif` en `src/proxy.ts` (`PR #48`).
 
 ## [1.1.0] - 2026-07-30
 
@@ -78,4 +102,5 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/spec/
 - Tests unitarios (Jest 30) y E2E (Playwright).
 - CSP, HSTS, X-Frame-Options y headers de seguridad en `next.config.js`.
 
-[Unreleased]: https://github.com/TuMyXx93/portfolio/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/TuMyXx93/portfolio/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/TuMyXx93/portfolio/compare/v1.1.0...v1.2.0

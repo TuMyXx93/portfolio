@@ -10,7 +10,7 @@ Actualmente se proporciona soporte activo de seguridad a las siguientes versione
 
 | Versión                        | Soportada | Estado de Mantenimiento             |
 | ------------------------------ | --------- | ----------------------------------- |
-| `v0.1.x` (Rama `dev` / `main`) | Sí        | Soporte activo y parches inmediatos |
+| `v1.2.x` (Rama `dev` / `main`) | Sí        | Soporte activo y parches inmediatos |
 | Versiones anteriores           | No        | Obsoletas                           |
 
 ---
