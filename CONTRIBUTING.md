@@ -27,7 +27,7 @@ El flujo de trabajo se basa en el modelo **Git Flow simplificado**:
 ### Paso 1: Clonar e Instalar Dependencias
 
 ```bash
-git clone https://github.com/tumidev/portfolio.git
+git clone https://github.com/TuMyXx93/portfolio.git
 cd portfolio
 pnpm install
 ```
@@ -78,7 +78,7 @@ Los hooks de **Husky** (`pre-commit` y `pre-push`) ejecutarán automáticamente 
 ## 5. Proceso de Pull Request (PR)
 
 1. Asegúrate de estar en la rama `dev`.
-2. Ejecuta `/verify-web` (`pnpm run lint && pnpm run type-check && pnpm test && pnpm run build && pnpm run test:e2e`).
+2. Ejecuta `/verify-web` (`pnpm run lint && pnpm run format:check && pnpm run type-check && pnpm run spec:trace && pnpm run doc:drift && pnpm run test && pnpm run build && pnpm run test:e2e:ci`).
 3. Abre el Pull Request apuntando hacia la rama `dev`.
 4. Incluye en la descripción:
    - **Alcance:** Resumen de los cambios.

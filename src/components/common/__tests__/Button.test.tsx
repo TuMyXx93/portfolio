@@ -2,11 +2,24 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { Button } from '@/components/common/Button';
 
+type MockMotionButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  whileHover?: unknown;
+  whileTap?: unknown;
+};
+
+type MockMotionAnchorProps = React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+  whileHover?: unknown;
+  whileTap?: unknown;
+};
+
 // Mock framer-motion
 jest.mock('framer-motion', () => {
-  const React = jest.requireActual('react');
-  const MockButton = React.forwardRef(
-    ({ children, whileHover, whileTap, ...props }: any, ref: any) => (
+  const ReactActual = jest.requireActual('react');
+  const MockButton = ReactActual.forwardRef(
+    (
+      { children, whileHover, whileTap, ...props }: MockMotionButtonProps,
+      ref: React.ForwardedRef<HTMLButtonElement>
+    ) => (
       <button ref={ref} {...props}>
         {children}
       </button>
@@ -14,8 +27,11 @@ jest.mock('framer-motion', () => {
   );
   MockButton.displayName = 'MockMotionButton';
 
-  const MockA = React.forwardRef(
-    ({ children, whileHover, whileTap, ...props }: any, ref: any) => (
+  const MockA = ReactActual.forwardRef(
+    (
+      { children, whileHover, whileTap, ...props }: MockMotionAnchorProps,
+      ref: React.ForwardedRef<HTMLAnchorElement>
+    ) => (
       <a ref={ref} {...props}>
         {children}
       </a>
@@ -115,7 +131,8 @@ describe('Button component', () => {
     expect(screen.getByRole('button')).toHaveClass('border-amber-500');
 
     rerender(<Button variant="ghost">Ghost</Button>);
-    expect(screen.getByRole('button')).toHaveClass('border-[#242424]');
+    expect(screen.getByRole('button')).toHaveClass('border-white/25');
+    expect(screen.getByRole('button')).toHaveClass('text-gray-200');
 
     rerender(<Button variant="navigation">Navigation</Button>);
     expect(screen.getByRole('button')).toHaveClass('text-amber-400');

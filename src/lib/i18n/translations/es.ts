@@ -11,6 +11,7 @@ export const es: Translation = {
     blog: 'Blog',
     language: 'Idioma',
     mainNav: 'Navegación principal',
+    goToSection: 'Ir a sección {{section}}',
   },
   hero: {
     title: 'Bienvenido a mi portafolio',
@@ -174,6 +175,10 @@ export const es: Translation = {
       error: 'Error al enviar el mensaje',
       required: 'Este campo es requerido',
       emailInvalid: 'Correo electrónico inválido',
+      minLength: 'Debe tener al menos {{min}} caracteres',
+      maxLength: 'No puede superar {{max}} caracteres',
+      errorsSummary:
+        'El formulario contiene errores. Por favor, revisa los campos marcados.',
     },
     info: {
       email: 'Correo',
@@ -272,6 +277,9 @@ export const es: Translation = {
   accessibility: {
     menu: 'Menú de accesibilidad',
     skipToContent: 'Saltar al contenido principal',
+    jumpingToContent: 'Saltando al contenido principal',
+    skipLinkAnnouncement: 'Enlace para saltar al contenido principal',
+    backToTop: 'Volver al inicio de la página',
     toggleMenu: 'Alternar menú',
     increaseFontSize: 'Aumentar tamaño de fuente',
     decreaseFontSize: 'Disminuir tamaño de fuente',
@@ -291,10 +299,23 @@ export const es: Translation = {
   },
   pwa: {
     install: 'Instalar App',
+    installTitle: 'Instalar como app',
+    installAria: 'Instalar aplicación',
     installPrompt: '¿Quieres instalar esta aplicación en tu dispositivo?',
+    share: 'Compartir',
+    shareAria: 'Compartir portfolio',
     offline: 'Sin conexión',
+    offlineBanner: 'Sin conexión a internet',
+    offlineModeActive: 'Modo offline activo',
+    offlineHint: 'Las páginas visitadas están disponibles sin conexión',
     online: 'Conectado',
-    updateAvailable: 'Actualización disponible',
-    refresh: 'Actualizar',
+    connectionRestored: 'Conexión restaurada',
+    updateAvailable: 'Nueva versión disponible',
+    refresh: 'Actualizar aplicación',
+  },
+  notFound: {
+    title: '404 - Página no encontrada',
+    description: 'Lo sentimos, la página que buscas no existe.',
+    backHome: 'Volver al inicio',
   },
 };

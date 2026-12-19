@@ -6,6 +6,7 @@ import {
   r2PrefixSchema,
 } from '@/lib/r2/config';
 
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { webcrypto } = require('node:crypto');
 const { TextDecoder, TextEncoder } = require('node:util');
 const { ReadableStream, TransformStream } = require('node:stream/web');
@@ -45,6 +46,7 @@ const {
   listAllProjectObjects,
   resolveProjectsMedia,
 } = require('@/lib/r2/gallery') as typeof import('@/lib/r2/gallery');
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 const sampleDefinitions: ProjectDefinition[] = [
   {

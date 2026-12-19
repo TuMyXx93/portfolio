@@ -6,10 +6,12 @@ test('home renders and main navigation is visible', async ({ page }) => {
 
   await expect(page).toHaveTitle(/TumiDev/i);
   await expect(
-    page.getByRole('navigation', { name: /navegación principal/i })
+    page.getByRole('navigation', {
+      name: /navegación principal|main navigation/i,
+    })
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: /ir a sección/i }).first()
+    page.getByRole('button', { name: /ir a sección|go to .* section/i }).first()
   ).toBeVisible();
 });
 
@@ -33,10 +35,30 @@ test('metadata assets resolve for social sharing', async ({
     "connect-src 'self' https://vitals.vercel-insights.com"
   );
 
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/es', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
-    /^https?:\/\/[^/]+\/(es|en)\/?$/
+    /^https?:\/\/[^/]+\/es\/?$/
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    /\/opengraph-image$/
+  );
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+    'content',
+    /\/opengraph-image$/
+  );
+
+  await page.goto('/en', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    /\/opengraph-image$/
+  );
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+    'content',
+    /\/opengraph-image$/
   );
 
   const imageResponse = await request.get('/opengraph-image');
@@ -48,7 +70,12 @@ test('metadata assets resolve for social sharing', async ({
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(
     expect.arrayContaining([
-      expect.objectContaining({ src: '/images/logo.png' }),
+      expect.objectContaining({ src: '/icons/icon-192.png', purpose: 'any' }),
+      expect.objectContaining({
+        src: '/icons/icon-512.png',
+        purpose: 'maskable',
+      }),
+      expect.objectContaining({ src: '/images/logo.png', purpose: 'any' }),
     ])
   );
 });
@@ -83,15 +110,13 @@ test('i18n routing redirects / to localized route and supports /es and /en', asy
   await expect(page.locator('footer')).toContainText('Navigation');
 });
 
-test('home has no critical accessibility violations', async ({ page }) => {
-  test.setTimeout(60_000);
-  await page.goto('/', { waitUntil: 'networkidle' });
+async function runAxeAudit(page: import('@playwright/test').Page) {
   await page.waitForFunction(
     () =>
       !(navigator.serviceWorker as { installing?: unknown })?.installing &&
       !(navigator.serviceWorker as { waiting?: unknown })?.waiting
   );
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(800);
   let results;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -111,12 +136,26 @@ test('home has no critical accessibility violations', async ({ page }) => {
   }
 
   if (!results) throw new Error('Accessibility analysis did not complete.');
-  const blockingViolations = results.violations.filter(
+  return results.violations.filter(
     violation =>
       violation.impact === 'critical' || violation.impact === 'serious'
   );
+}
 
-  expect(blockingViolations).toEqual([]);
+test('home has no critical accessibility violations on /es, /en, and 360x800 mobile', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+
+  await page.goto('/es', { waitUntil: 'networkidle' });
+  expect(await runAxeAudit(page)).toEqual([]);
+
+  await page.goto('/en', { waitUntil: 'networkidle' });
+  expect(await runAxeAudit(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/es', { waitUntil: 'networkidle' });
+  expect(await runAxeAudit(page)).toEqual([]);
 });
 
 test('contact API health endpoint responds correctly', async ({ request }) => {

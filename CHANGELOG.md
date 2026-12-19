@@ -78,4 +78,4 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/spec/
 - Tests unitarios (Jest 30) y E2E (Playwright).
 - CSP, HSTS, X-Frame-Options y headers de seguridad en `next.config.js`.
 
-[Unreleased]: https://github.com/HackTuCode/portfolio/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/TuMyXx93/portfolio/compare/v1.1.0...HEAD

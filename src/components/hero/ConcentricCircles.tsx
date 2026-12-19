@@ -5,7 +5,7 @@ export const ConcentricCircles = () => {
   const { state } = useAdvancedAccessibility();
 
   // Respetar preferencias de reducción de movimiento
-  const shouldAnimate = !state.reducedMotion && !state.reducedAnimations;
+  const shouldAnimate = !state.reducedMotion;
 
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none z-0">

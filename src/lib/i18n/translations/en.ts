@@ -11,6 +11,7 @@ export const en: Translation = {
     blog: 'Blog',
     language: 'Language',
     mainNav: 'Main navigation',
+    goToSection: 'Go to {{section}} section',
   },
   hero: {
     title: 'Welcome to my portfolio',
@@ -174,6 +175,10 @@ export const en: Translation = {
       error: 'Error sending message',
       required: 'This field is required',
       emailInvalid: 'Invalid email',
+      minLength: 'Must be at least {{min}} characters',
+      maxLength: 'Must be at most {{max}} characters',
+      errorsSummary:
+        'The form contains errors. Please review the highlighted fields.',
     },
     info: {
       email: 'Email',
@@ -271,6 +276,9 @@ export const en: Translation = {
   accessibility: {
     menu: 'Accessibility menu',
     skipToContent: 'Skip to main content',
+    jumpingToContent: 'Jumping to main content',
+    skipLinkAnnouncement: 'Skip to main content link',
+    backToTop: 'Back to top of page',
     toggleMenu: 'Toggle menu',
     increaseFontSize: 'Increase font size',
     decreaseFontSize: 'Decrease font size',
@@ -290,10 +298,23 @@ export const en: Translation = {
   },
   pwa: {
     install: 'Install App',
+    installTitle: 'Install as app',
+    installAria: 'Install application',
     installPrompt: 'Do you want to install this app on your device?',
+    share: 'Share',
+    shareAria: 'Share portfolio',
     offline: 'Offline',
+    offlineBanner: 'No internet connection',
+    offlineModeActive: 'Offline mode active',
+    offlineHint: 'Previously visited pages remain available offline',
     online: 'Online',
-    updateAvailable: 'Update available',
-    refresh: 'Refresh',
+    connectionRestored: 'Connection restored',
+    updateAvailable: 'New version available',
+    refresh: 'Update application',
+  },
+  notFound: {
+    title: '404 - Page not found',
+    description: 'Sorry, the page you are looking for does not exist.',
+    backHome: 'Back to home',
   },
 };

@@ -1,3 +1,4 @@
+import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { TypewriterEffect } from '@/components/common/TypewriterEffect';
 import { AccessibilityProvider } from '@/contexts/AccessibilityContext';
@@ -5,21 +6,20 @@ import { AccessibilityProvider } from '@/contexts/AccessibilityContext';
 // Mock framer-motion
 jest.mock('framer-motion', () => ({
   motion: {
-    span: ({ children, animate, transition, ...props }: any) => (
-      <span {...props}>{children}</span>
-    ),
+    span: ({
+      children,
+      ...props
+    }: React.HTMLAttributes<HTMLSpanElement> & {
+      animate?: unknown;
+      transition?: unknown;
+    }) => <span {...props}>{children}</span>,
   },
 }));
 
 const mockAccessibilityState = {
   reducedMotion: false,
-  reducedAnimations: false,
   highContrast: false,
-  fontSize: 1,
-  screenReader: false,
-  keyboardNavigation: false,
-  readingMode: false,
-  announcements: [],
+  announcements: true,
 };
 
 jest.mock('@/contexts/AccessibilityContext', () => ({
@@ -50,7 +50,6 @@ describe('TypewriterEffect', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     mockAccessibilityState.reducedMotion = false;
-    mockAccessibilityState.reducedAnimations = false;
   });
 
   afterEach(() => {
@@ -58,40 +57,14 @@ describe('TypewriterEffect', () => {
     jest.clearAllMocks();
   });
 
-  test('renders the first phrase and starts typing', () => {
+  test('renders the first phrase immediately for SSR/LCP and transitions cleanly', () => {
     renderWithProps();
-    act(() => {
-      jest.advanceTimersByTime(50);
-    });
-    expect(screen.getByText('H')).toBeInTheDocument();
-  });
-
-  test('types out the full phrase after delays', () => {
-    renderWithProps();
-    // 'Hello' = 5 characters * 50ms each
-    for (let i = 0; i < 5; i++) {
-      act(() => {
-        jest.advanceTimersByTime(50);
-      });
-    }
-    expect(screen.getByText('Hello')).toBeInTheDocument();
-  });
-
-  test('cycles to the next phrase after pause and fade', () => {
-    renderWithProps();
-    // Type 'Hello'
-    for (let i = 0; i < 5; i++) {
-      act(() => {
-        jest.advanceTimersByTime(50);
-      });
-    }
     expect(screen.getByText('Hello')).toBeInTheDocument();
 
-    // Wait pause
+    // Wait pause duration, then fade duration
     act(() => {
       jest.advanceTimersByTime(100);
     });
-    // Wait fade
     act(() => {
       jest.advanceTimersByTime(100);
     });
@@ -103,14 +76,57 @@ describe('TypewriterEffect', () => {
     expect(screen.getByText('W')).toBeInTheDocument();
   });
 
-  test('shows static first phrase when reducedMotion is enabled', () => {
-    mockAccessibilityState.reducedMotion = true;
+  test('types out subsequent phrases character by character', () => {
     renderWithProps();
-    expect(screen.getByText('Hello')).toBeInTheDocument();
+    // Pause (100) + Fade (100)
+    act(() => {
+      jest.advanceTimersByTime(100);
+    });
+    act(() => {
+      jest.advanceTimersByTime(100);
+    });
+
+    // 'World' = 5 characters * 50ms each
+    for (let i = 0; i < 5; i++) {
+      act(() => {
+        jest.advanceTimersByTime(50);
+      });
+    }
+    expect(screen.getByText('World')).toBeInTheDocument();
   });
 
-  test('shows static first phrase when reducedAnimations is enabled', () => {
-    mockAccessibilityState.reducedAnimations = true;
+  test('cycles back cleanly across phrases', () => {
+    renderWithProps();
+    // Leave 'Hello': pause (100) + fade (100)
+    act(() => {
+      jest.advanceTimersByTime(100);
+    });
+    act(() => {
+      jest.advanceTimersByTime(100);
+    });
+    // Type 'World'
+    for (let i = 0; i < 5; i++) {
+      act(() => {
+        jest.advanceTimersByTime(50);
+      });
+    }
+    expect(screen.getByText('World')).toBeInTheDocument();
+
+    // Pause + fade to 'Test'
+    act(() => {
+      jest.advanceTimersByTime(100);
+    });
+    act(() => {
+      jest.advanceTimersByTime(100);
+    });
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+    expect(screen.getByText('T')).toBeInTheDocument();
+  });
+
+  test('shows static first phrase when reducedMotion is enabled', () => {
+    mockAccessibilityState.reducedMotion = true;
     renderWithProps();
     expect(screen.getByText('Hello')).toBeInTheDocument();
   });

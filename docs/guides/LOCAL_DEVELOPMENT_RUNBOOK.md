@@ -16,7 +16,7 @@ Este documento guía la configuración, resolución de problemas y ejecución lo
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/tumidev/portfolio.git
+git clone https://github.com/TuMyXx93/portfolio.git
 cd portfolio
 
 # 2. Instalar dependencias con pnpm

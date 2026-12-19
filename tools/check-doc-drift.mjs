@@ -221,6 +221,75 @@ if (hasLighthouse) {
   warn('Sin workflow de Lighthouse (config huérfana en .lighthouserc.json)');
 }
 
+// 7. Machine-specific absolute paths check
+console.log('\n=== 7. Rutas absolutas dependientes de máquina ===');
+const trackedTargets = [
+  'AGENTS.md',
+  'README.md',
+  'CONTRIBUTING.md',
+  'CHANGELOG.md',
+  'SECURITY.md',
+  '.engramrc.json',
+];
+for (const sub of ['docs', '.opencode', '.agents']) {
+  const fullSub = join(ROOT, sub);
+  if (existsSync(fullSub)) {
+    const walk = dir => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else if (/\.(md|json|yaml|yml)$/i.test(entry.name)) {
+          trackedTargets.push(full.slice(ROOT.length + 1));
+        }
+      }
+    };
+    walk(fullSub);
+  }
+}
+
+let absolutePathHits = 0;
+for (const relPath of trackedTargets) {
+  const fullPath = join(ROOT, relPath);
+  if (!existsSync(fullPath)) continue;
+  const content = readFile(fullPath);
+  if (/file:\/\/\/|[A-Za-z]:\\+Users\\/i.test(content)) {
+    error(`${relPath}: contiene ruta absoluta local (file:/// o C:\\Users\\)`);
+    absolutePathHits++;
+  }
+}
+if (absolutePathHits === 0) {
+  ok('Sin rutas absolutas locales en documentación y configuración de agentes');
+}
+
+// 8. AGENTS.md slash commands vs .opencode/commands/
+console.log('\n=== 8. Consistencia de comandos AGENTS.md ===');
+const commandFiles = existsSync(join(ROOT, '.opencode/commands'))
+  ? new Set(
+      readdirSync(join(ROOT, '.opencode/commands'))
+        .filter(f => f.endsWith('.md'))
+        .map(f => f.replace(/\.md$/, ''))
+    )
+  : new Set();
+const referencedCommands = new Set();
+for (const match of agents.matchAll(/`\/([a-z0-9-]+)`/g)) {
+  referencedCommands.add(match[1]);
+}
+let missingCommands = 0;
+for (const cmd of referencedCommands) {
+  if (!commandFiles.has(cmd)) {
+    error(
+      `AGENTS.md referencia /${cmd}, pero .opencode/commands/${cmd}.md no existe`
+    );
+    missingCommands++;
+  }
+}
+if (missingCommands === 0) {
+  ok(
+    `Todos los comandos referenciados en AGENTS.md (${referencedCommands.size}) existen en .opencode/commands/`
+  );
+}
+
 // Summary
 console.log('\n=== Resumen ===');
 console.log(`Errores: ${errors}, Advertencias: ${warnings}`);

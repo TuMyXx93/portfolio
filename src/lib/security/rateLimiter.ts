@@ -71,6 +71,20 @@ const redisToken =
 
 let upstashRatelimitPromise: Promise<Ratelimit | null> | null = null;
 
+function formatErrorSummary(error: unknown): string {
+  if (!error || typeof error !== 'object') {
+    return 'UnknownError';
+  }
+  const errObj = error as { name?: unknown; code?: unknown };
+  const name =
+    typeof errObj.name === 'string' && errObj.name ? errObj.name : 'Error';
+  const code =
+    typeof errObj.code === 'string' || typeof errObj.code === 'number'
+      ? ` (code=${String(errObj.code)})`
+      : '';
+  return `${name}${code}`;
+}
+
 async function getUpstashRatelimit(): Promise<Ratelimit | null> {
   if (!redisUrl || !redisToken || process.env.NODE_ENV === 'test') {
     return null;
@@ -94,8 +108,7 @@ async function getUpstashRatelimit(): Promise<Ratelimit | null> {
         });
       } catch (error) {
         console.warn(
-          '[RateLimit] Failed to initialize Upstash Redis, using in-memory store:',
-          error
+          `[RateLimit] Failed to initialize Upstash Redis, using in-memory store: ${formatErrorSummary(error)}`
         );
         upstashRatelimitPromise = null;
         return null;
@@ -119,8 +132,7 @@ export async function rateLimit(identifier: string): Promise<RateLimitResult> {
       };
     } catch (error) {
       console.warn(
-        '[RateLimit] Redis call failed, falling back to in-memory check:',
-        error
+        `[RateLimit] Redis call failed, falling back to in-memory check: ${formatErrorSummary(error)}`
       );
       return checkInMemoryRateLimit(identifier);
     }

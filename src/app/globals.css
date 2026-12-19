@@ -1,5 +1,10 @@
-@config "../../tailwind.config.js";
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-primary-light: #f7ab0a;
+  --color-primary-dark: #f7cd2e;
+}
 
 /* Keep native form controls aligned with the dark design system in every browser. */
 html {
@@ -374,11 +379,6 @@ body {
 
   .touch-hover-hide {
     display: none !important;
-  }
-
-  /* Asegurar que los elementos con hover-only sean visibles */
-  .group-hover\:opacity-100 {
-    opacity: 1 !important;
   }
 }
 

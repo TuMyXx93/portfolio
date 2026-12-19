@@ -45,6 +45,9 @@ const cspHeader = `
 const nextConfig = {
   reactStrictMode: true,
   allowedDevOrigins: ['127.0.0.1', 'localhost'],
+  experimental: {
+    globalNotFound: true,
+  },
   turbopack: {
     root: __dirname,
   },
@@ -72,7 +75,7 @@ const nextConfig = {
   compress: true,
   compiler: {
     removeConsole: {
-      exclude: ['error'],
+      exclude: ['error', 'warn'],
     },
   },
   async headers() {

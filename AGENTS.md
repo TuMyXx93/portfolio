@@ -132,13 +132,13 @@ La referencia portable y la matriz de equivalencia entre clientes están en [`do
 
 **engram**: Persistent memory system for AI coding agents. 23 tools available (Engram v3.6.0):
 
-| Category           | Tools                                                                                                            |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Save & Update      | `mem_save`, `mem_update`, `mem_delete`, `mem_suggest_topic_key`                                                  |
-| Search & Retrieve  | `mem_search`, `mem_context`, `mem_timeline`, `mem_get_observation`                                               |
-| Session Lifecycle  | `mem_session_start`, `mem_session_end`, `mem_session_summary`                                                    |
-| Conflict Surfacing | `mem_judge`, `mem_compare`                                                                                       |
-| Utilities          | `mem_save_prompt`, `mem_stats`, `mem_capture_passive`, `mem_merge_projects`, `mem_current_project`, `mem_doctor` |
+| Category          | Tools                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| Save & Update     | `mem_save`, `mem_update`, `mem_suggest_topic_key`, `mem_pin`, `mem_unpin`                     |
+| Search & Retrieve | `mem_search`, `mem_context`, `mem_get_observation`, `mem_search_prompts`, `mem_list_projects` |
+| Session Lifecycle | `mem_session_start`, `mem_session_end`, `mem_session_finalize`, `mem_session_summary`         |
+| Review & Conflict | `mem_judge`, `mem_judge_many`, `mem_compare`, `mem_review`, `mem_consolidate`                 |
+| Utilities         | `mem_save_prompt`, `mem_capture_passive`, `mem_current_project`, `mem_doctor`                 |
 
 ### Engram Cloud (opt-in replication)
 
@@ -189,20 +189,9 @@ Detailed protocol stored in Engram — retrieve via `mem_context` on session sta
 
 **Session Close Protocol**: Before ending a session, call `mem_session_summary`. After compaction, call `mem_session_summary` immediately then `mem_context` to recover.
 
-**Passive Capture**: Include `## Key Learnings:` section in responses — Engram auto-extracts numbered items.
+**Passive Capture**: Use `mem_save` as the primary path for durable verified knowledge (`mem_capture_passive` as optional safety net). Keep responses concise without adding ceremonial learnings sections.
 
 **Project Hygiene**: All project names normalized (lowercase, trim, collapse hyphens/underscores). Use `mem_merge_projects` to consolidate variants. Run `engram projects list` periodically.
-
-### PDF Documentation Pipeline
-
-When encountering PDF documentation during research, chain the PDF parser tools with Engram memory:
-
-1. `pdf_parser_analyze_pdf_to_markdown` — convert PDF to searchable markdown
-2. `pdf_parser_extract_pdf_metadata` — extract metadata for indexing context
-3. `pdf_parser_extract_figures` — extract embedded figures as base64 for vision LLMs
-4. Save key learnings as observations via `mem_save` or `mem_capture_passive`
-
-Query via `mem_search` when needed.
 
 ## Save Notable Decisions
 

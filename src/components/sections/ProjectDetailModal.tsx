@@ -32,8 +32,7 @@ export const ProjectDetailModal = ({
 }: ProjectDetailModalProps) => {
   const { t, locale } = useTranslation();
   const { state: a11yState } = useAdvancedAccessibility();
-  const shouldAnimate =
-    !a11yState.reducedMotion && !a11yState.reducedAnimations;
+  const shouldAnimate = !a11yState.reducedMotion;
 
   const allMedia = useMemo(() => project?.media ?? [], [project]);
   const desktopCount = useMemo(

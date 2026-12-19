@@ -1,3 +1,4 @@
+import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LanguageSelector } from '@/components/common/LanguageSelector';
 import { I18nProvider } from '@/lib/i18n/useTranslation';
@@ -5,16 +6,40 @@ import { I18nProvider } from '@/lib/i18n/useTranslation';
 // Mock framer-motion
 jest.mock('framer-motion', () => ({
   motion: {
-    button: ({ children, ...props }: any) => (
+    button: ({
+      children,
+      ...props
+    }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
       <button {...props}>{children}</button>
     ),
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+    div: ({
+      children,
+      initial,
+      animate,
+      exit,
+      transition,
+      variants,
+      ...props
+    }: React.HTMLAttributes<HTMLDivElement> & {
+      initial?: unknown;
+      animate?: unknown;
+      exit?: unknown;
+      transition?: unknown;
+      variants?: unknown;
+    }) => <div {...props}>{children}</div>,
   },
-  AnimatePresence: ({ children }: any) => children,
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-const renderWithProvider = (component: React.ReactElement) => {
-  return render(<I18nProvider initialLocale="es">{component}</I18nProvider>);
+const renderWithProvider = (
+  component: React.ReactElement,
+  onNavigate: (url: string) => void = jest.fn()
+) => {
+  return render(
+    <I18nProvider initialLocale="es" onNavigate={onNavigate}>
+      {component}
+    </I18nProvider>
+  );
 };
 
 describe('LanguageSelector', () => {
@@ -123,17 +148,55 @@ describe('LanguageSelector', () => {
     expect(listbox.className).toContain('bottom-full');
   });
 
-  test('closes dropdown when mobile backdrop is clicked', () => {
+  test('closes dropdown when backdrop is clicked', () => {
     const { container } = renderWithProvider(<LanguageSelector />);
     const button = screen.getByRole('button');
     fireEvent.click(button);
 
     const backdrop = container.querySelector('.fixed.inset-0.z-10');
     expect(backdrop).toBeInTheDocument();
+    expect(backdrop?.className).not.toContain('sm:hidden');
     if (backdrop) {
       fireEvent.click(backdrop);
     }
 
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  test('supports Escape, ArrowDown, ArrowUp, Home and End keyboard navigation', () => {
+    renderWithProvider(<LanguageSelector />);
+    const button = screen.getByRole('button');
+    fireEvent.click(button);
+
+    const listbox = screen.getByRole('listbox');
+    const spanishOption = screen.getByRole('option', { name: /español/i });
+    const englishOption = screen.getByRole('option', { name: /english/i });
+
+    spanishOption.focus();
+    fireEvent.keyDown(listbox, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(englishOption);
+
+    fireEvent.keyDown(listbox, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(spanishOption);
+
+    fireEvent.keyDown(listbox, { key: 'End' });
+    expect(document.activeElement).toBe(englishOption);
+
+    fireEvent.keyDown(listbox, { key: 'Home' });
+    expect(document.activeElement).toBe(spanishOption);
+
+    fireEvent.keyDown(listbox, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  test('invokes onNavigate callback on locale switch without JSDOM assign error', () => {
+    const onNavigate = jest.fn();
+    window.history.replaceState({}, '', '/es');
+    renderWithProvider(<LanguageSelector />, onNavigate);
+
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('option', { name: /english/i }));
+
+    expect(onNavigate).toHaveBeenCalledWith('/en');
   });
 });
