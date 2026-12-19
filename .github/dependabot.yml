@@ -5,7 +5,7 @@ updates:
     target-branch: dev
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 8
     reviewers:
       - TuMyXx93
     assignees:
@@ -16,11 +16,22 @@ updates:
     labels:
       - dependencies
       - automated
+    # Keep @types/node aligned with .node-version (24.15.0) per docs/adr/0005-dependency-update-strategy.md.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+    # Group only minor/patch updates so major jumps (eslint, typescript, framer-motion, etc.) open individually.
     groups:
       production-dependencies:
         dependency-type: production
+        update-types:
+          - minor
+          - patch
       development-dependencies:
         dependency-type: development
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: github-actions
     directory: /
     target-branch: dev

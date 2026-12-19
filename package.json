@@ -1,6 +1,6 @@
 {
   "name": "portfolio",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "packageManager": "pnpm@11.21.0",
   "engines": {
@@ -63,7 +63,6 @@
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
     "postcss": "^8.5.26",
-    "prettier": "^3.9.6",
-    "vercel": "^58.7.1"
+    "prettier": "^3.9.6"
   }
 }

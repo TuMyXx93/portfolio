@@ -36,8 +36,9 @@ graph TD
 
 1. **Multi-Root Layouts y SSR Localizado:** Los grupos `src/app/(default)/` y `src/app/[locale]/` comparten `DocumentShell` y emiten `<html lang="es">` o `<html lang="en">` directamente en SSR junto con metadatos OpenGraph/Twitter y URL canónica resuelta mediante `src/lib/site.ts` (`NEXT_PUBLIC_APP_URL`).
 2. **Strict Modular Boundaries:** Los componentes UI no realizan mutaciones globales directas. El estado compartido se maneja a través de Contexts (`AccessibilityContext` orientado a `matchMedia` del SO + regiones `aria-live`, e `I18nContext`).
-3. **Media Dinámica Server-Side (ADR-0008):** `src/lib/r2/` consulta Cloudflare R2 en servidor (`aws4fetch` + `fast-xml-parser`) con `unstable_cache` (revalidación 3600s), validando prefijos con Zod y filtrando estrictamente imágenes raster.
-4. **Defense in Depth (Seguridad en Capas):**
+3. **Media Dinámica Server-Side (ADR-0008):** `src/lib/r2/` consulta Cloudflare R2 en servidor (`aws4fetch` + `fast-xml-parser`) con `unstable_cache` (revalidación 3600s), validando prefijos con Zod y filtrando estrictamente imágenes raster. Nunca cachea respuestas degradadas o vacías ante falta de credenciales o errores transitorios (`console.warn` estructurado con `reason`).
+4. **Despliegue Nativo (Single Source of Truth):** Vercel Git Integration compila y despliega Preview PRs y Production (`main`) con acceso completo a los `Secret` de entorno; `.github/workflows/deploy.yml` solo ejecuta verificaciones manuales de solo lectura (`workflow_dispatch`).
+5. **Defense in Depth (Seguridad en Capas):**
    - Validación compartida (`contactSchema` Zod) en cliente y servidor.
    - Priorización de cabeceras proxy confiables (`x-vercel-forwarded-for`, `x-real-ip`) antes de `x-forwarded-for`.
    - Escape contextual HTML y cabeceras HTTP estrictas (CSP, HSTS, X-Frame-Options).
