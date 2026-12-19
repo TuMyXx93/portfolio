@@ -7,6 +7,21 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/spec/
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-19
+
+### Changed
+
+- Retirada la `devDependency` sin uso `vercel` en `package.json` (`-177` paquetes en `pnpm-lock.yaml`) y actualización de `docs/guides/DEPLOYMENT_RUNBOOK.md` y `docs/architecture/ARCHITECTURE.md` (`PR #54`).
+- Eliminada la opción deprecada `baseUrl` en `tsconfig.json` para compatibilidad con TypeScript 7 (`PR #54`).
+- Higiene de Dependabot y supply-chain: grupos de `.github/dependabot.yml` acotados a `minor`/`patch` (`open-pull-requests-limit: 8`, ignorando `semver-major` de `@types/node`) y `'@parcel/watcher': false` en `pnpm-workspace.yaml` (`PR #54`).
+- Actualización de GitHub Actions en CI: `pnpm/action-setup` `5.0.0` → `6.1.1` (`PR #50`) y `actions/setup-node` `6.5.0` → `7.2.0` (`PR #51`).
+
+### Fixed
+
+- Eliminado el despliegue automático conflictivo `--prebuilt` en `.github/workflows/deploy.yml` (reemplazado por healthcheck manual de solo lectura vía `workflow_dispatch`), dejando a Vercel Git Integration como fuente única de despliegue con acceso a secretos R2 (`PR #54`).
+- Blindaje de caché en `src/lib/r2/gallery.ts` (`R2GalleryFetchError`, `listAllProjectObjectsStrict()`, `inspectR2Credentials()`) para evitar que `unstable_cache` fije resultados degradados o vacíos durante `3600s`, emitiendo logs estructurados `console.warn` sin exponer secretos y con cobertura en `src/lib/r2/__tests__/gallery.test.ts` (`PR #54`, `[spec:0002 RF-02 RF-06]`).
+- Migración de tests de servidor (`src/lib/r2/__tests__/gallery.test.ts` y `src/app/api/contact/__tests__/route.test.ts`) a `/** @jest-environment node */` con Web APIs nativas de Node 24+, retirando la dependencia fantasma `undici` y protegiendo mocks de navegador en `jest.setup.js` (`PR #54`).
+
 ## [1.2.0] - 2026-12-19
 
 ### Added
@@ -102,5 +117,6 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/spec/
 - Tests unitarios (Jest 30) y E2E (Playwright).
 - CSP, HSTS, X-Frame-Options y headers de seguridad en `next.config.js`.
 
-[Unreleased]: https://github.com/TuMyXx93/portfolio/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/TuMyXx93/portfolio/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/TuMyXx93/portfolio/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/TuMyXx93/portfolio/compare/v1.1.0...v1.2.0
