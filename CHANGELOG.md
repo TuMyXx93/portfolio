@@ -7,6 +7,23 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/spec/
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-19
+
+### Changed
+
+- Dependencias de producción actualizadas (`PR #59`): `next` `16.4.6 → 16.5.2`, `react` / `react-dom` `19.2.8 → 19.3.1`, `tailwindcss` / `@tailwindcss/postcss` `4.3.3 → 4.3.5`, `resend` `6.18.1 → 6.45.0`, `@upstash/ratelimit` `2.0.8 → 2.2.4`, `@upstash/redis` `1.38.4 → 1.41.1`, `@vercel/speed-insights` `2.0.0 → 2.1.1`.
+- Dependencias de desarrollo actualizadas (`PR #60`): `jest` `30.4.2 → 30.5.2`, `jest-environment-jsdom` `30.4.1 → 30.5.2`, `eslint-config-next` `16.4.6 → 16.5.2`, `@playwright/test` `1.62.1 → 1.66.0`, `@axe-core/playwright` `4.12.1 → 4.14.1`, `@lhci/cli` `0.15.0 → 0.17.0`, `@testing-library/react` `16.3.2 → 16.3.3`, `@types/node` `24.13.3 → 24.19.5`, `@types/validator` `13.15.10 → 13.15.11`, `postcss` `8.5.26 → 8.5.35`, `prettier` `3.9.6 → 3.10.3`.
+- GitHub Actions: `actions/upload-artifact` `6.0.0 → 7.0.2` (`PR #58`) y agrupación `github/codeql-action*` en `.github/dependabot.yml` (`PR #62`).
+
+### Fixed
+
+- Evitado `SIGPIPE` (`Broken pipe`) en el healthcheck manual `.github/workflows/deploy.yml` reemplazando tuberías `echo | grep -q` por _here-strings_ `grep -Fq ... <<<` (`PR #61`).
+- Cumplimiento **WCAG 2.2 SC 2.5.3** (`label-content-name-mismatch`) en `src/components/common/LanguageSelector.tsx` usando texto visible `ES`/`EN` + `<span className="sr-only">` en botón disparador y opciones `role="option"`, con cobertura en `LanguageSelector.test.tsx` y `e2e/smoke.spec.ts` (`PR #62`).
+
+### Security
+
+- `github/codeql-action/init` y `github/codeql-action/analyze` actualizados conjuntamente a `v4.39.7` (SHA `536ab0cf61cdc964bbc218ac93b5274e7c297b2c`, mitigando `GHSA-r4rr-x8p7-qv2x`) en `.github/workflows/codeql.yml` (`PR #62`).
+
 ## [1.2.1] - 2026-12-19
 
 ### Changed
@@ -117,6 +134,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/spec/
 - Tests unitarios (Jest 30) y E2E (Playwright).
 - CSP, HSTS, X-Frame-Options y headers de seguridad en `next.config.js`.
 
-[Unreleased]: https://github.com/TuMyXx93/portfolio/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/TuMyXx93/portfolio/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/TuMyXx93/portfolio/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/TuMyXx93/portfolio/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/TuMyXx93/portfolio/compare/v1.1.0...v1.2.0
