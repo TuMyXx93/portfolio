@@ -102,7 +102,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         ref={triggerRef}
         onClick={() => setIsOpen(prev => !prev)}
         className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-amber-400/30 bg-[#0d1c30]/80 hover:bg-amber-400/15 hover:border-amber-400 text-amber-400 backdrop-blur-sm transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer"
-        aria-label={`${t('nav.language')}: ${languageNames[locale]}`}
+        aria-label={`${languageCodes[locale]}, ${t('nav.language')}: ${languageNames[locale]}`}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
       >
