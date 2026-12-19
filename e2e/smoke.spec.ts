@@ -148,9 +148,21 @@ test('home has no critical accessibility violations on /es, /en, and 360x800 mob
   test.setTimeout(90_000);
 
   await page.goto('/es', { waitUntil: 'networkidle' });
+  const esLangButton = page.getByRole('button', {
+    name: /^ES\b.*Idioma: Español/i,
+  });
+  await expect(esLangButton).toBeVisible();
   expect(await runAxeAudit(page)).toEqual([]);
+  await esLangButton.click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  expect(await runAxeAudit(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toBeHidden();
 
   await page.goto('/en', { waitUntil: 'networkidle' });
+  await expect(
+    page.getByRole('button', { name: /^EN\b.*Language: English/i })
+  ).toBeVisible();
   expect(await runAxeAudit(page)).toEqual([]);
 
   await page.setViewportSize({ width: 360, height: 800 });

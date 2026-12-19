@@ -37,12 +37,12 @@ jobs:
           done
 
           es_html="$(curl --silent --show-error --location --max-time 15 "${BASE}/es")"
-          echo "${es_html}" | grep -q '<html lang="es"'
+          grep -Fq '<html lang="es"' <<< "${es_html}"
 
           en_html="$(curl --silent --show-error --location --max-time 15 "${BASE}/en")"
-          echo "${en_html}" | grep -q '<html lang="en"'
+          grep -Fq '<html lang="en"' <<< "${en_html}"
 
           csp="$(curl --silent --show-error --location --max-time 15 --dump-header - --output /dev/null "${BASE}/es" | grep -i '^content-security-policy:' || true)"
           echo "${csp}"
-          echo "${csp}" | grep -q 'https://va.vercel-scripts.com'
-          echo "${csp}" | grep -q 'img-src'
+          grep -Fq 'https://va.vercel-scripts.com' <<< "${csp}"
+          grep -Fq 'img-src' <<< "${csp}"
