@@ -1,3 +1,6 @@
+/**
+ * @jest-environment node
+ */
 import type { ProjectDefinition } from '@/types';
 import {
   buildR2PublicObjectUrl,
@@ -5,36 +8,12 @@ import {
   parseHttpsPublicUrl,
   r2PrefixSchema,
 } from '@/lib/r2/config';
-
-/* eslint-disable @typescript-eslint/no-require-imports */
-const { webcrypto } = require('node:crypto');
-const { TextDecoder, TextEncoder } = require('node:util');
-const { ReadableStream, TransformStream } = require('node:stream/web');
-const { MessageChannel, MessagePort } = require('node:worker_threads');
-Object.assign(globalThis, {
-  TextDecoder,
-  TextEncoder,
-  ReadableStream,
-  TransformStream,
-  MessageChannel,
-  MessagePort,
-});
-if (!globalThis.crypto?.subtle) {
-  Object.defineProperty(globalThis, 'crypto', {
-    value: webcrypto,
-    configurable: true,
-  });
-}
-const {
-  Request: UndiciRequest,
-  Response: UndiciResponse,
-  Headers: UndiciHeaders,
-} = require('undici');
-Object.assign(globalThis, {
-  Request: UndiciRequest,
-  Response: UndiciResponse,
-  Headers: UndiciHeaders,
-});
+import {
+  fetchProjectsWithMedia,
+  getProjectsWithMedia,
+  listAllProjectObjects,
+  resolveProjectsMedia,
+} from '@/lib/r2/gallery';
 
 const mockCacheStore = new Map<string, Promise<unknown>>();
 
@@ -59,14 +38,6 @@ jest.mock('next/cache', () => ({
     };
   },
 }));
-
-const {
-  fetchProjectsWithMedia,
-  getProjectsWithMedia,
-  listAllProjectObjects,
-  resolveProjectsMedia,
-} = require('@/lib/r2/gallery') as typeof import('@/lib/r2/gallery');
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 const sampleDefinitions: ProjectDefinition[] = [
   {
