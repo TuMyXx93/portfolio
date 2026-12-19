@@ -1,5 +1,10 @@
-@config "../../tailwind.config.js";
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-primary-light: #f7ab0a;
+  --color-primary-dark: #f7cd2e;
+}
 
 /* Keep native form controls aligned with the dark design system in every browser. */
 html {
@@ -263,6 +268,30 @@ body {
       scroll-behavior: auto;
     }
   }
+
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(247, 171, 10, 0.4) rgba(15, 23, 42, 0.7);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.7);
+    border-radius: 9999px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(247, 171, 10, 0.4);
+    border-radius: 9999px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(247, 171, 10, 0.65);
+  }
 }
 
 /* ====================================
@@ -350,11 +379,6 @@ body {
 
   .touch-hover-hide {
     display: none !important;
-  }
-
-  /* Asegurar que los elementos con hover-only sean visibles */
-  .group-hover\:opacity-100 {
-    opacity: 1 !important;
   }
 }
 

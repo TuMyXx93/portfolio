@@ -4,11 +4,12 @@ Esta referencia define el contrato común para los servidores Model Context Prot
 
 ## Fuentes de configuración
 
-| Consumidor                    | Configuración                                | Estado                            |
-| ----------------------------- | -------------------------------------------- | --------------------------------- |
-| OpenCode                      | [`opencode.json`](../../opencode.json)       | Activa                            |
-| VS Code                       | [`.vscode/mcp.json`](../../.vscode/mcp.json) | Activa para servidores existentes |
-| Agentes/harnesses adicionales | Configuración nativa del consumidor          | Derivada de este contrato         |
+| Consumidor                    | Configuración                                                      | Estado                            |
+| ----------------------------- | ------------------------------------------------------------------ | --------------------------------- |
+| OpenCode                      | [`opencode.json`](../../opencode.json)                             | Activa                            |
+| VS Code                       | [`.vscode/mcp.json`](../../.vscode/mcp.json)                       | Activa para servidores existentes |
+| Antigravity IDE               | Adapter [`.agents/skills/`](../../.agents/skills/) + config global | Activa (Context7 + Engram)        |
+| Agentes/harnesses adicionales | Configuración nativa del consumidor                                | Derivada de este contrato         |
 
 La documentación es la fuente semántica compartida. Los archivos de configuración son adaptadores específicos del cliente y no deben contener secretos.
 
@@ -32,7 +33,7 @@ El inventario machine-readable está en [`mcp-registry.json`](./mcp-registry.jso
 - **Transporte:** proceso local.
 - **Proyecto:** `portfolio`.
 - **Permisos:** herramientas de agente de Engram.
-- **Configuración OpenCode:** ejecutable local explícito.
+- **Configuración OpenCode / Antigravity IDE:** comando `engram` resoluble desde `PATH` (o binario local configurado fuera del repo).
 - **Configuración VS Code:** comando `engram` resoluble desde `PATH`, o mediante `ENGRAM_BIN`.
 - **Windows:** definir `ENGRAM_BIN` en el entorno del proceso de VS Code con la ruta local del ejecutable.
 - **Datos prohibidos:** secretos, tokens, valores de `.env.local`, PII de usuarios y contenido no necesario para una decisión técnica.
@@ -53,13 +54,13 @@ Estos servidores no deben añadirse a una configuración activa hasta disponer d
 
 ## Matriz de equivalencia por cliente
 
-| Capacidad         | OpenCode         | VS Code              | Regla portable                                        |
-| ----------------- | ---------------- | -------------------- | ----------------------------------------------------- |
-| Documentación     | `mcp.context7`   | `servers.context7`   | Mismo endpoint remoto y mismas restricciones de datos |
-| Memoria           | `mcp.engram`     | `servers.engram`     | Mismo proyecto `portfolio`; solo proceso local        |
-| GitHub futuro     | `mcp.github`     | `servers.github`     | Token fine-grained, solo repositorio autorizado       |
-| Playwright futuro | `mcp.playwright` | `servers.playwright` | Solo localhost, perfil temporal                       |
-| Vercel futuro     | `mcp.vercel`     | `servers.vercel`     | Lectura y proyecto limitado                           |
+| Capacidad         | OpenCode         | VS Code              | Antigravity IDE          | Regla portable                                        |
+| ----------------- | ---------------- | -------------------- | ------------------------ | ----------------------------------------------------- |
+| Documentación     | `mcp.context7`   | `servers.context7`   | `mcp_context7_*`         | Mismo endpoint remoto y mismas restricciones de datos |
+| Memoria           | `mcp.engram`     | `servers.engram`     | `mem_*` (Engram MCP)     | Mismo proyecto `portfolio`; solo proceso local        |
+| GitHub futuro     | `mcp.github`     | `servers.github`     | Conector GitHub (futuro) | Token fine-grained, solo repositorio autorizado       |
+| Playwright futuro | `mcp.playwright` | `servers.playwright` | Conector Localhost       | Solo localhost, perfil temporal                       |
+| Vercel futuro     | `mcp.vercel`     | `servers.vercel`     | Conector Vercel (futuro) | Lectura y proyecto limitado                           |
 
 Los nombres o claves pueden cambiar según el cliente, pero cualquier diferencia debe quedar documentada y no puede ampliar permisos.
 

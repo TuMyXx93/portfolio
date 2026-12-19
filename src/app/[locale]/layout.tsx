@@ -1,7 +1,13 @@
 import React from 'react';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { notFound } from 'next/navigation';
 import { locales, Locale } from '@/lib/i18n/config';
 import { I18nProvider } from '@/lib/i18n/useTranslation';
+import { getSiteUrl } from '@/lib/site';
+import {
+  buildBaseMetadata,
+  DocumentShell,
+} from '@/components/layout/DocumentShell';
 import { ScrollProgress } from '@/components/common/ScrollProgress';
 import { PWAInstallButton } from '@/components/common/PWAInstallButton';
 import { ConnectionStatus } from '@/components/common/ConnectionStatus';
@@ -12,7 +18,11 @@ import {
   LiveRegion,
 } from '@/components/accessibility/AccessibilityComponents';
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://tumidev.com';
+export const dynamicParams = false;
+
+export const viewport: Viewport = {
+  themeColor: '#0a1628',
+};
 
 export async function generateStaticParams() {
   return locales.map(locale => ({ locale }));
@@ -24,6 +34,12 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  if (!(locales as readonly string[]).includes(locale)) {
+    notFound();
+  }
+
+  const siteUrl = getSiteUrl();
+  const base = buildBaseMetadata();
   const isEn = locale === 'en';
   const title = isEn
     ? 'TumiDev | Software Engineer & Full Stack Developer'
@@ -34,6 +50,7 @@ export async function generateMetadata({
   const canonicalUrl = `${siteUrl}/${locale}`;
 
   return {
+    ...base,
     title,
     description,
     keywords: isEn
@@ -70,12 +87,23 @@ export async function generateMetadata({
       title,
       description,
       url: canonicalUrl,
+      siteName: 'TumiDev Portfolio',
+      images: [
+        {
+          url: '/opengraph-image',
+          width: 1200,
+          height: 630,
+          alt: title,
+        },
+      ],
       locale: isEn ? 'en_US' : 'es_ES',
+      type: 'website',
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
+      images: ['/opengraph-image'],
       creator: '@tumidev',
     },
   };
@@ -90,22 +118,30 @@ export default async function LocaleLayout({
 }): Promise<React.JSX.Element> {
   const { locale } = await params;
 
+  if (!(locales as readonly string[]).includes(locale)) {
+    notFound();
+  }
+
+  const typedLocale = locale as Locale;
+
   return (
-    <I18nProvider initialLocale={locale as Locale}>
-      <SkipToContent />
-      <ConnectionStatus />
-      <ScrollProgress />
-      <LiveRegion />
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="min-h-screen bg-gradient-custom focus:outline-none"
-      >
-        {children}
-      </main>
-      <Footer />
-      <BackToTop />
-      <PWAInstallButton />
-    </I18nProvider>
+    <DocumentShell lang={typedLocale}>
+      <I18nProvider initialLocale={typedLocale}>
+        <SkipToContent />
+        <ConnectionStatus />
+        <ScrollProgress />
+        <LiveRegion />
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="min-h-screen bg-gradient-custom focus:outline-none"
+        >
+          {children}
+        </main>
+        <Footer />
+        <BackToTop />
+        <PWAInstallButton />
+      </I18nProvider>
+    </DocumentShell>
   );
 }

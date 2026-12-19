@@ -22,7 +22,11 @@ const customJestConfig = {
     'src/components/common/Button.tsx',
     'src/components/common/LanguageSelector.tsx',
     'src/components/common/TypewriterEffect.tsx',
+    'src/components/sections/Projects.tsx',
+    'src/components/sections/ProjectDetailModal.tsx',
+    'src/hooks/usePWA.ts',
     'src/lib/contact/**/*.{ts,tsx}',
+    'src/lib/r2/**/*.{ts,tsx}',
     'src/lib/security/rateLimiter.ts',
   ],
   coverageThreshold: {

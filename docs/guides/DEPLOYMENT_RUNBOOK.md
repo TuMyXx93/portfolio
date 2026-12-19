@@ -6,17 +6,16 @@ Este documento detalla los procedimientos de integración continua (CI), validac
 
 ## 1. Pipeline de CI/CD (GitHub Actions)
 
-El proyecto cuenta con 3 flujos de trabajo automatizados en `.github/workflows/`:
+El proyecto cuenta con 4 flujos de trabajo automatizados en `.github/workflows/` y Dependabot:
 
 1. **`ci-cd.yml` (CI Web Validation):**
    - Se ejecuta en cada `push` y `pull_request` sobre las ramas `dev` y `main`.
-   - Ejecuta: `pnpm run lint` ➔ `pnpm run type-check` ➔ `pnpm run test` ➔ `pnpm run build` ➔ `pnpm run test:e2e`.
-   - Ejecuta el gate de cobertura, build de producción y smoke E2E.
-2. **Dependabot (Actualizaciones Automáticas):**
-   - Se ejecuta semanalmente (lunes a las 2:00 AM UTC).
-   - Revisa semanalmente dependencias npm y GitHub Actions y genera PRs revisables.
-3. **`deploy.yml` (Despliegue a Producción):**
-   - Se ejecuta automáticamente tras cada merge exitoso en la rama `main`.
+   - Ejecuta: `spec-integrity` (`spec:trace` + `doc:drift` directo con Node) y `validate` (`pnpm audit --prod --audit-level=high` ➔ `format:check` ➔ `lint` ➔ `type-check` ➔ `test` ➔ `build` ➔ `playwright` sobre build único).
+2. **`codeql.yml` (CodeQL SAST):** Análisis estático de seguridad sobre JavaScript/TypeScript y Actions.
+3. **`lighthouse.yml` (Lighthouse CI):** Auditoría programada semanal y manual contra `.lighthouserc.json` con umbrales obligatorios.
+4. **Dependabot (`.github/dependabot.yml`):** Revisa semanalmente dependencias npm y GitHub Actions creando PRs hacia la rama `dev` asignados a `@TuMyXx93`.
+5. **`deploy.yml` (Despliegue a Producción):**
+   - Se ejecuta automáticamente tras cada merge exitoso en la rama `main`, pasando `VERCEL_TOKEN` mediante variables de entorno (`env:`).
 
 ---
 
@@ -24,13 +23,22 @@ El proyecto cuenta con 3 flujos de trabajo automatizados en `.github/workflows/`
 
 Las siguientes variables de entorno deben estar configuradas en la consola de Vercel y en GitHub Secrets:
 
-| Variable              | Tipo          | Propósito                                                             |
-| --------------------- | ------------- | --------------------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL` | Producción    | URL canónica estable para metadata, sitemap, robots y OG Images.      |
-| `VERCEL_URL`          | Preview       | URL asignada por Vercel para el entorno de despliegue.                |
-| `VERCEL_TOKEN`        | GitHub Secret | Token de autenticación de CLI de Vercel para despliegue automatizado. |
-| `VERCEL_ORG_ID`       | GitHub Secret | ID de la organización en Vercel.                                      |
-| `VERCEL_PROJECT_ID`   | GitHub Secret | ID del proyecto en Vercel.                                            |
+| Variable                    | Tipo          | Propósito                                                             |
+| --------------------------- | ------------- | --------------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`       | Producción    | URL canónica estable para metadata, sitemap, robots y OG Images.      |
+| `VERCEL_URL`                | Preview       | URL asignada por Vercel para el entorno de despliegue.                |
+| `VERCEL_TOKEN`              | GitHub Secret | Token de autenticación de CLI de Vercel para despliegue automatizado. |
+| `VERCEL_ORG_ID`             | GitHub Secret | ID de la organización en Vercel.                                      |
+| `VERCEL_PROJECT_ID`         | GitHub Secret | ID del proyecto en Vercel.                                            |
+| `NEXT_PUBLIC_R2_PUBLIC_URL` | Producción/CI | Origen HTTPS público del bucket Cloudflare R2 para galería e imagen.  |
+| `R2_ACCOUNT_ID`             | Servidor      | Cuenta Cloudflare R2 (solo servidor, lectura).                        |
+| `R2_BUCKET_NAME`            | Servidor      | Nombre del bucket Cloudflare R2 (`bucket-tumidev-assets`).            |
+| `R2_ACCESS_KEY_ID`          | Servidor      | Access Key Read-Only S3 de R2.                                        |
+| `R2_SECRET_ACCESS_KEY`      | Servidor      | Secret Key Read-Only S3 de R2.                                        |
+| `RESEND_API_KEY`            | Servidor      | Clave API de Resend para envío de formulario `/api/contact`.          |
+| `CONTACT_TO_EMAIL`          | Servidor      | Destinatario de mensajes del formulario de contacto.                  |
+| `UPSTASH_REDIS_REST_URL`    | Servidor      | Endpoint REST opcional de Upstash Redis para rate limiting.           |
+| `UPSTASH_REDIS_REST_TOKEN`  | Servidor      | Token REST opcional de Upstash Redis para rate limiting.              |
 
 ---
 

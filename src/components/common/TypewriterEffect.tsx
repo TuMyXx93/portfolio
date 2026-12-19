@@ -17,14 +17,14 @@ export const TypewriterEffect = ({
   fadeDuration = 400,
 }: TypewriterEffectProps) => {
   const { state } = useAdvancedAccessibility();
-  const shouldAnimate =
-    !state.reducedMotion && !state.reducedAnimations && phrases.length > 0;
+  const shouldAnimate = !state.reducedMotion && phrases.length > 0;
 
-  const [display, setDisplay] = useState('');
+  // Seed initial text with phrases[0] so SSR and first paint always expose a readable H1.
+  const [display, setDisplay] = useState(() => phrases[0] ?? '');
   const [isVisible, setIsVisible] = useState(true);
 
   const phraseIndexRef = useRef(0);
-  const charIndexRef = useRef(0);
+  const charIndexRef = useRef((phrases[0] ?? '').length);
   const isTypingRef = useRef(true);
 
   useEffect(() => {
@@ -86,6 +86,7 @@ export const TypewriterEffect = ({
     >
       {display}
       <span
+        aria-hidden="true"
         className="inline-block w-[3px] h-[1em] bg-amber-400 ml-1 sm:ml-2 animate-pulse"
         style={{ verticalAlign: 'text-bottom' }}
       />

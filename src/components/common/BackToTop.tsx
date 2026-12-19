@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from '@/lib/i18n/useTranslation';
 
 export const BackToTop: React.FC = () => {
+  const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export const BackToTop: React.FC = () => {
           exit={{ opacity: 0, scale: 0.5, y: 20 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
           onClick={scrollToTop}
-          aria-label="Volver al inicio de la página"
+          aria-label={t('accessibility.backToTop')}
           className="fixed bottom-6 right-6 z-40 p-3 rounded-2xl glass-effect border border-amber-400/30 text-amber-400 hover:text-white hover:bg-amber-400/20 hover:border-amber-400/60 shadow-lg shadow-amber-400/10 backdrop-blur-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-400/50 group"
         >
           <svg

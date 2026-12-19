@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { TextDecoder, TextEncoder } = require('node:util');
 const { ReadableStream, TransformStream } = require('node:stream/web');
 const { MessageChannel, MessagePort } = require('node:worker_threads');
@@ -16,6 +17,7 @@ const {
   Response: UndiciResponse,
   Headers: UndiciHeaders,
 } = require('undici');
+/* eslint-enable @typescript-eslint/no-require-imports */
 Object.assign(globalThis, {
   Request: UndiciRequest,
   Response: UndiciResponse,
@@ -34,15 +36,24 @@ jest.mock('resend', () => ({
   })),
 }));
 
-function request(body?: unknown, method = 'POST'): NextRequest {
+function request(
+  body?: unknown,
+  method = 'POST',
+  extraHeaders?: Record<string, string>
+): NextRequest {
   const headers = new Map<string, string>();
   if (body !== undefined) {
     headers.set('content-type', 'application/json');
   }
+  if (extraHeaders) {
+    for (const [k, v] of Object.entries(extraHeaders)) {
+      headers.set(k.toLowerCase(), v);
+    }
+  }
 
   return {
     method,
-    headers: { get: (name: string) => headers.get(name) || null },
+    headers: { get: (name: string) => headers.get(name.toLowerCase()) || null },
     json: async () => body,
   } as unknown as NextRequest;
 }
@@ -339,5 +350,43 @@ describe('contact route', () => {
     const callArgs = mockSend.mock.calls[0][0];
     expect(callArgs.html).not.toContain('<script>');
     expect(callArgs.html).toContain('&lt;script&gt;');
+  });
+
+  // spec:0001#RF-06
+  it('prioritizes x-vercel-forwarded-for and x-real-ip over x-forwarded-for', async () => {
+    const { POST } = await import('../route');
+    const validBody = {
+      name: 'Valid User',
+      email: 'valid@example.com',
+      subject: 'A valid subject',
+      message: 'This message is long enough for the validation schema.',
+    };
+
+    for (let i = 0; i < 5; i++) {
+      const res = await POST(
+        request(validBody, 'POST', {
+          'x-vercel-forwarded-for': '203.0.113.10',
+          'x-real-ip': '203.0.113.11',
+          'x-forwarded-for': '198.51.100.99',
+        })
+      );
+      expect(res.status).toBe(200);
+    }
+
+    const blockedRes = await POST(
+      request(validBody, 'POST', {
+        'x-vercel-forwarded-for': '203.0.113.10',
+        'x-forwarded-for': '198.51.100.1',
+      })
+    );
+    expect(blockedRes.status).toBe(429);
+
+    const distinctVercelIpRes = await POST(
+      request(validBody, 'POST', {
+        'x-vercel-forwarded-for': '203.0.113.20',
+        'x-forwarded-for': '198.51.100.99',
+      })
+    );
+    expect(distinctVercelIpRes.status).toBe(200);
   });
 });

@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/Gentleman-Programming/engram/main/.engramrc.schema.json",
   "project": "portfolio",
   "projectDisplayName": "Portfolio Web App",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Next.js 16 + React 19 + TypeScript portfolio with Engram memory integration",
   "rules": {
     "requireSessionSummary": true,
@@ -25,7 +25,7 @@
     }
   },
   "cloud": {
-    "syncEnabled": true,
+    "syncEnabled": false,
     "syncInterval": "1h",
     "excludeTypes": ["tool_use", "file_read", "search"]
   },
@@ -40,7 +40,7 @@
       "playwright"
     ],
     "team": "individual",
-    "repository": "https://github.com/HackTuCode/portfolio",
+    "repository": "https://github.com/TuMyXx93/portfolio",
     "integrationDate": "2026-04-30"
   }
 }

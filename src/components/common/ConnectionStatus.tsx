@@ -1,8 +1,10 @@
 'use client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from '@/lib/i18n/useTranslation';
 
 export const ConnectionStatus = () => {
+  const { t } = useTranslation();
   const [isOnline, setIsOnline] = useState(true);
   const [showStatus, setShowStatus] = useState(false);
   const lastOnlineStatusRef = useRef(true);
@@ -18,13 +20,6 @@ export const ConnectionStatus = () => {
       window.removeEventListener('online', updateOnlineStatus);
       window.removeEventListener('offline', updateOnlineStatus);
     };
-  }, []);
-
-  const hideStatus = useCallback(() => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-    setShowStatus(false);
   }, []);
 
   useEffect(() => {
@@ -67,13 +62,15 @@ export const ConnectionStatus = () => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -100 }}
           transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="fixed top-0 left-0 right-0 z-50"
+          className="fixed top-0 left-0 right-0 z-40"
+          role="status"
+          aria-live="polite"
         >
           <div
             className={`w-full py-3 px-4 text-center text-white font-medium ${
               isOnline
-                ? 'bg-green-500 shadow-green-500/20'
-                : 'bg-red-500 shadow-red-500/20'
+                ? 'bg-green-700 shadow-green-700/20'
+                : 'bg-red-700 shadow-red-700/20'
             } shadow-lg backdrop-blur-sm`}
           >
             <div className="flex items-center justify-center gap-2">
@@ -82,10 +79,11 @@ export const ConnectionStatus = () => {
                   <motion.div
                     animate={{ scale: [1, 1.2, 1] }}
                     transition={{ duration: 0.6, ease: 'easeInOut' }}
+                    aria-hidden="true"
                   >
                     ✅
                   </motion.div>
-                  <span>Conexión restaurada</span>
+                  <span>{t('pwa.connectionRestored')}</span>
                 </>
               ) : (
                 <>
@@ -96,16 +94,17 @@ export const ConnectionStatus = () => {
                       repeat: Infinity,
                       ease: 'linear',
                     }}
+                    aria-hidden="true"
                   >
                     📶
                   </motion.div>
-                  <span>Sin conexión a internet</span>
+                  <span>{t('pwa.offlineBanner')}</span>
                   <motion.div
                     animate={{ opacity: [1, 0.5, 1] }}
                     transition={{ duration: 1.5, repeat: Infinity }}
-                    className="ml-2 text-sm opacity-75"
+                    className="ml-2 text-sm opacity-90"
                   >
-                    Modo offline activo
+                    {t('pwa.offlineModeActive')}
                   </motion.div>
                 </>
               )}
@@ -118,7 +117,7 @@ export const ConnectionStatus = () => {
                 transition={{ delay: 0.3 }}
                 className="mt-2 text-sm opacity-90"
               >
-                Las páginas visitadas están disponibles sin conexión
+                {t('pwa.offlineHint')}
               </motion.div>
             )}
           </div>

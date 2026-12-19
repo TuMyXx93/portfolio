@@ -1,36 +1,35 @@
 // Service Worker para Portfolio PWA
-const STATIC_CACHE_NAME = 'tumidev-static-v1.1.2';
-const DYNAMIC_CACHE_NAME = 'tumidev-dynamic-v1.1.2';
+const STATIC_CACHE_NAME = 'tumidev-static-v1.2.0';
+const DYNAMIC_CACHE_NAME = 'tumidev-dynamic-v1.2.0';
+const IMAGES_CACHE_NAME = 'tumidev-images-v1.2.0';
+const MAX_IMAGE_CACHE_ENTRIES = 60;
 
 // Archivos estáticos para cachear
 const STATIC_FILES = ['/offline', '/manifest.json', '/images/logo.png'];
 
-// Instalación del Service Worker
+// Instalación del Service Worker (espera confirmación del usuario para activar actualizaciones)
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches
-      .open(STATIC_CACHE_NAME)
-      .then(cache => {
-        return cache.addAll(STATIC_FILES);
-      })
-      .then(() => {
-        return self.skipWaiting();
-      })
+    caches.open(STATIC_CACHE_NAME).then(cache => {
+      return cache.addAll(STATIC_FILES);
+    })
   );
 });
 
 // Activación del Service Worker
 self.addEventListener('activate', event => {
+  const activeCaches = new Set([
+    STATIC_CACHE_NAME,
+    DYNAMIC_CACHE_NAME,
+    IMAGES_CACHE_NAME,
+  ]);
   event.waitUntil(
     caches
       .keys()
       .then(cacheNames => {
         return Promise.all(
           cacheNames.map(cacheName => {
-            if (
-              cacheName !== STATIC_CACHE_NAME &&
-              cacheName !== DYNAMIC_CACHE_NAME
-            ) {
+            if (!activeCaches.has(cacheName)) {
               return caches.delete(cacheName);
             }
           })
@@ -50,8 +49,18 @@ self.addEventListener('fetch', event => {
   // Solo manejar peticiones GET del mismo origen. Las mutaciones nunca se cachean.
   if (url.origin !== location.origin || request.method !== 'GET') return;
 
-  // Las APIs, incluido el formulario de contacto, siempre deben ir a la red.
-  if (url.pathname.startsWith('/api/')) return;
+  // Las APIs (incluido contacto) y los endpoints de telemetría de Vercel siempre van a la red.
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_vercel/'))
+    return;
+
+  // Estrategia Stale-While-Revalidate acotada para /_next/image e imágenes dinámicas
+  if (
+    url.pathname.startsWith('/_next/image') ||
+    (request.destination === 'image' && !STATIC_FILES.includes(url.pathname))
+  ) {
+    event.respondWith(staleWhileRevalidateImages(request, event));
+    return;
+  }
 
   // Estrategia para archivos estáticos
   if (
@@ -68,15 +77,44 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Estrategia para imágenes
-  if (request.destination === 'image') {
-    event.respondWith(cacheFirst(request));
-    return;
-  }
-
   // Default: network first
   event.respondWith(networkFirst(request));
 });
+
+async function trimImageCache(cache) {
+  const keys = await cache.keys();
+  if (keys.length <= MAX_IMAGE_CACHE_ENTRIES) return;
+  const excess = keys.length - MAX_IMAGE_CACHE_ENTRIES;
+  await Promise.all(keys.slice(0, excess).map(key => cache.delete(key)));
+}
+
+// Estrategia Stale-While-Revalidate acotada para imágenes
+async function staleWhileRevalidateImages(request, event) {
+  const cache = await caches.open(IMAGES_CACHE_NAME);
+  const cachedResponse = await cache.match(request);
+
+  const networkPromise = fetch(request)
+    .then(async networkResponse => {
+      if (networkResponse.ok) {
+        await cache.put(request, networkResponse.clone());
+        await trimImageCache(cache);
+      }
+      return networkResponse;
+    })
+    .catch(() => null);
+
+  if (cachedResponse) {
+    event.waitUntil(networkPromise);
+    return cachedResponse;
+  }
+
+  const networkResponse = await networkPromise;
+  if (networkResponse) {
+    return networkResponse;
+  }
+
+  return Response.error();
+}
 
 // Estrategia Cache First
 async function cacheFirst(request) {

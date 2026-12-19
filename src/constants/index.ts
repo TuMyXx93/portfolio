@@ -1,17 +1,18 @@
-import { Project, Skill } from '@/types';
+import { ExperienceItem, ProjectDefinition, Skill } from '@/types';
 
-export const PROJECTS: Project[] = [
+export const PROJECTS: ProjectDefinition[] = [
   {
     id: 1,
-    title: 'Portfolio Profesional',
-    description:
-      'Portfolio profesional de alto rendimiento desarrollado con Next.js 16 Turbopack, React 19, TypeScript y Tailwind CSS.',
-    image:
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/portfolio/1.notebook.webp',
-    images: [
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/portfolio/1.notebook.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/portfolio/2.movil.webp',
-    ],
+    slug: 'portfolio',
+    r2Prefix: 'projects/portfolio/',
+    title: {
+      es: 'Portfolio Profesional',
+      en: 'Professional Portfolio',
+    },
+    description: {
+      es: 'Portfolio profesional de alto rendimiento desarrollado con Next.js 16 Turbopack, React 19, TypeScript y Tailwind CSS.',
+      en: 'High-performance professional portfolio built with Next.js 16 Turbopack, React 19, TypeScript, and Tailwind CSS.',
+    },
     category: 'fullstack',
     technologies: [
       { name: 'Next.js', icon: 'nextjs.svg', color: '#ffffff' },
@@ -22,22 +23,23 @@ export const PROJECTS: Project[] = [
     github: 'https://github.com/TuMyXx93/portfolio',
     demo: 'https://portfolio-eta-orpin-11.vercel.app/',
     featured: true,
-    architectureDetails:
-      'Arquitectura Next.js App Router con arquitectura Diátaxis para documentación, bundle optimizado con pnpm 11, pipeline de CI/CD automatizado en GitHub Actions y Vercel Production deployment.',
+    architectureDetails: {
+      es: 'Arquitectura Next.js App Router con documentación estructurada bajo Diátaxis, carga dinámica de evidencias desde Cloudflare R2 con ISR, bundle optimizado con pnpm 11, pipeline de CI/CD automatizado en GitHub Actions y despliegue en Vercel.',
+      en: 'Next.js App Router architecture with Diátaxis documentation, dynamic Cloudflare R2 media loading with ISR, optimized bundle with pnpm 11, automated GitHub Actions CI/CD pipeline, and Vercel deployment.',
+    },
   },
   {
     id: 2,
-    title: 'Tsatsɵ Musik',
-    description:
-      'Aplicación móvil educativa e interactiva desarrollada con Flutter para la enseñanza y revitalización lingüística del idioma Namtrik (Pueblo Misak). Incluye 6 módulos de aprendizaje lúdico, pronunciación con audios nativos y diccionario bilingüe.',
-    image:
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tsatso-musik/1.home.webp',
-    images: [
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tsatso-musik/1.home.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tsatso-musik/4.activity4.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tsatso-musik/5.activity5.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tsatso-musik/6.activuty6.webp',
-    ],
+    slug: 'tsatso-musik',
+    r2Prefix: 'projects/tsatso-musik/',
+    title: {
+      es: 'Tsatsɵ Musik',
+      en: 'Tsatsɵ Musik',
+    },
+    description: {
+      es: 'Aplicación móvil educativa e interactiva desarrollada con Flutter para la enseñanza y revitalización lingüística del idioma Namtrik (Pueblo Misak). Incluye 6 módulos de aprendizaje lúdico, pronunciación con audios nativos y diccionario bilingüe.',
+      en: 'Interactive educational mobile application built with Flutter for teaching and revitalizing the Namtrik language (Misak People). Includes 6 playful learning modules, native audio pronunciation, and a bilingual dictionary.',
+    },
     category: 'mobile',
     technologies: [
       { name: 'Flutter 3', icon: 'flutter.svg', color: '#02569B' },
@@ -47,52 +49,54 @@ export const PROJECTS: Project[] = [
       { name: 'AudioPlayers', icon: 'audio.svg', color: '#FF5722' },
     ],
     github: 'https://github.com/TuMyXx93/tsatso_musik',
-    demo: 'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tsatso-musik/tsatsomusik-latest.apk',
     featured: true,
-    architectureDetails:
-      'Desarrollo pedagógico y cultural para el Cabildo Indígena del Resguardo de Guambía (Pueblo Misak). Arquitectura limpia en Flutter modularizada en 6 actividades pedagógicas. Motor de almacenamiento persisente con base de datos NoSQL Hive (`hive_flutter`), inyección de dependencias con GetIt (Service Locator), gestión de estado con Provider y reproducción nativa de audios en Namtrik.',
+    architectureDetails: {
+      es: 'Desarrollo pedagógico y cultural para el Cabildo Indígena del Resguardo de Guambía (Pueblo Misak). Arquitectura limpia en Flutter modularizada en 6 actividades pedagógicas. Motor de almacenamiento persistente con base de datos NoSQL Hive (hive_flutter), inyección de dependencias con GetIt (Service Locator), gestión de estado con Provider y reproducción nativa de audios en Namtrik.',
+      en: 'Pedagogical and cultural software for the Indigenous Council of Guambía (Misak People). Clean Flutter architecture modularized across 6 learning activities, persistent storage powered by Hive NoSQL (hive_flutter), GetIt service-locator dependency injection, Provider state management, and native Namtrik audio playback.',
+    },
   },
   {
     id: 3,
-    title: 'Diccionario Cultural Misak',
-    description:
-      'Plataforma Enterprise PWA para la preservación cultural digital del idioma Namtrik y la memoria colectiva del Pueblo Misak de Colombia. Combina React 19 + PWA con un Backend de microservicios en Fastify, Prisma ORM y PostgreSQL.',
-    image:
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/misak-dictionary/1.home.webp',
-    images: [
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/misak-dictionary/1.home.webp',
-    ],
+    slug: 'misak-dictionary',
+    r2Prefix: 'projects/misak-dictionary/',
+    title: {
+      es: 'Wamtɵrmarɵpik — Diccionario Cultural Misak',
+      en: 'Wamtɵrmarɵpik — Misak Cultural Dictionary',
+    },
+    description: {
+      es: 'Plataforma web progresiva (PWA) bilingüe Namtrik–Castellano dedicada a la preservación lingüística y la navegación semántica del patrimonio léxico y audiovisual del Pueblo Indígena Misak (Resguardo de Guambia, Cauca, Colombia). Incluye exploración taxonómica por 6 campos semánticos culturales, búsqueda global híbrida bilingüe, fichas léxicas ilustradas con audio, panel editorial con tema claro/oscuro y diseño responsive móvil.',
+      en: 'Bilingual Namtrik–Spanish Progressive Web App (PWA) dedicated to linguistic preservation and semantic exploration of the lexical and audiovisual heritage of the Misak Indigenous People (Guambia, Cauca, Colombia). Features taxonomic navigation across 6 cultural semantic fields, hybrid bilingual global search, illustrated lexical entries with audio, an editorial admin dashboard with light/dark themes, and a mobile-first responsive experience.',
+    },
     category: 'fullstack',
     technologies: [
       { name: 'React 19 PWA', icon: 'react.svg', color: '#61DAFB' },
-      { name: 'Fastify API', icon: 'fastify.svg', color: '#009688' },
       { name: 'TypeScript 5.9', icon: 'typescript.svg', color: '#007ACC' },
-      { name: 'Prisma / Postgres', icon: 'prisma.svg', color: '#2D3748' },
-      { name: 'Vite / Biome', icon: 'vite.svg', color: '#646CFF' },
+      { name: 'Tailwind CSS 4', icon: 'tailwind.svg', color: '#38B2AC' },
+      { name: 'Vite 8', icon: 'vite.svg', color: '#646CFF' },
+      { name: 'Fastify 5', icon: 'fastify.svg', color: '#009688' },
+      { name: 'Prisma / PostgreSQL 18', icon: 'prisma.svg', color: '#2D3748' },
+      { name: 'Biome CI', icon: 'biome.svg', color: '#60A5FA' },
     ],
     github: 'https://github.com/TuMyXx93/misak-dictionary-docs',
+    demo: 'https://misak-dictionary.pages.dev',
     featured: true,
-    architectureDetails:
-      'Plataforma Enterprise de preservación cultural digital para la comunidad indígena Misak de Colombia. Arquitectura Monorepo desacoplada: Frontend cliente PWA en React 19.2 + Vite + TypeScript (177 tests unitarios) y Backend API Service en Fastify + Prisma ORM + PostgreSQL (246 tests con 80% de cobertura), auditado estrictamente con Biome CI.',
+    architectureDetails: {
+      es: 'Plataforma desacoplada bajo Clean Architecture y Spec-Driven Development: cliente PWA en React 19, Vite 8, TypeScript 5.9 y Tailwind CSS 4 con tipografía Andika autoalojada para caracteres propios del Namtrik (ɵ/Ɵ), visor multimedia nativo accesible y panel editorial RBAC con temas claro, oscuro y sistema; API en Fastify 5, Prisma 7 y PostgreSQL 18 (pgvector) estructurada en modelo léxico Sentido + Formas sobre 6 campos semánticos culturales. Validada con Biome CI y accesibilidad WCAG 2.2 AA.',
+      en: 'Decoupled platform built with Clean Architecture and Spec-Driven Development: React 19, Vite 8, TypeScript 5.9, and Tailwind CSS 4 PWA frontend featuring self-hosted Andika typography for Namtrik glyphs (ɵ/Ɵ), accessible native media lightbox, and an RBAC editorial dashboard with light/dark/system themes; Fastify 5, Prisma 7, and PostgreSQL 18 (pgvector) API implementing a Sense + Forms lexical model across 6 cultural semantic fields. Verified with Biome CI and WCAG 2.2 AA compliance.',
+    },
   },
   {
     id: 4,
-    title: 'TumiSuite ERP & POS',
-    description:
-      'Plataforma integral de gestión empresarial ERP y Punto de Venta (POS) desarrollada en arquitectura Monorepo de alto rendimiento (Fastify, React 19, Tailwind v4, Prisma ORM, Redis y BullMQ).',
-    image:
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tumisuite/1.1.login-light.webp',
-    images: [
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tumisuite/1.1.login-light.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tumisuite/1.2.dashboard-light.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tumisuite/1.movil-light.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tumisuite/2.1.login-dark.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tumisuite/2.2.dashboard-dark.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tumisuite/2.movil-dark.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tumisuite/4.1.reports-light.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tumisuite/4.2.reports-dark.webp',
-      'https://pub-cf08710fb7df426c96d811575acc39c4.r2.dev/projects/tumisuite/3.movil-dark-light.webp',
-    ],
+    slug: 'tumisuite',
+    r2Prefix: 'projects/tumisuite/',
+    title: {
+      es: 'TumiSuite ERP & POS',
+      en: 'TumiSuite ERP & POS',
+    },
+    description: {
+      es: 'Plataforma integral de gestión empresarial ERP y Punto de Venta (POS) desarrollada en arquitectura Monorepo de alto rendimiento (Fastify, React 19, Tailwind v4, Prisma ORM, Redis y BullMQ).',
+      en: 'Comprehensive ERP and Point-of-Sale (POS) business management platform built on a high-performance Monorepo architecture (Fastify, React 19, Tailwind v4, Prisma ORM, Redis, and BullMQ).',
+    },
     category: 'fullstack',
     technologies: [
       { name: 'Fastify API', icon: 'fastify.svg', color: '#009688' },
@@ -104,8 +108,10 @@ export const PROJECTS: Project[] = [
     ],
     github: 'https://github.com/TuMyXx93/tumisuite-docs',
     featured: true,
-    architectureDetails:
-      'Arquitectura Monorepo enterprise gestionada con Turborepo y pnpm workspaces. Backend en Fastify con Prisma ORM (PostgreSQL), colas de procesamiento asíncrono con Redis + BullMQ y validación estricta Zod. Frontend en React 19 + Vite + Tailwind CSS v4 + TanStack Query. Cobertura de pruebas con Vitest y Playwright E2E, auditado con Biome CI.',
+    architectureDetails: {
+      es: 'Arquitectura Monorepo enterprise gestionada con Turborepo y pnpm workspaces. Backend en Fastify con Prisma ORM (PostgreSQL), colas de procesamiento asíncrono con Redis + BullMQ y validación estricta Zod. Frontend en React 19 + Vite + Tailwind CSS v4 + TanStack Query. Cobertura de pruebas con Vitest y Playwright E2E, auditado con Biome CI.',
+      en: 'Enterprise Monorepo architecture managed with Turborepo and pnpm workspaces. Fastify backend with Prisma ORM (PostgreSQL), asynchronous job queues powered by Redis + BullMQ, and strict Zod validation. React 19 + Vite + Tailwind CSS v4 + TanStack Query frontend, verified with Vitest, Playwright E2E, and Biome CI.',
+    },
   },
 ];
 
@@ -220,13 +226,24 @@ export const NAVIGATION_LINKS = [
   { title: 'Contacto', href: '#contact' },
 ];
 
-export const EXPERIENCE_ITEMS = [
+export const EXPERIENCE_ITEMS: ExperienceItem[] = [
   {
-    date: '2026 - Presente',
-    title: 'Desarrollador Lead & Arquitecto de Software',
-    company: 'TumiSuite ERP & POS System',
-    description:
-      'Diseño y desarrollo de plataforma integral de gestión empresarial ERP y Punto de Venta (POS) en arquitectura Monorepo enterprise (Fastify, React 19, Tailwind v4, Prisma ORM, Redis y BullMQ).',
+    date: {
+      es: '2026 - Presente',
+      en: '2026 - Present',
+    },
+    title: {
+      es: 'Desarrollador Lead & Arquitecto de Software',
+      en: 'Lead Developer & Software Architect',
+    },
+    company: {
+      es: 'TumiSuite ERP & POS System',
+      en: 'TumiSuite ERP & POS System',
+    },
+    description: {
+      es: 'Diseño y desarrollo de plataforma integral de gestión empresarial ERP y Punto de Venta (POS) en arquitectura Monorepo enterprise (Fastify, React 19, Tailwind v4, Prisma ORM, Redis y BullMQ).',
+      en: 'Design and development of a comprehensive ERP and Point-of-Sale (POS) business management platform built on an enterprise Monorepo architecture (Fastify, React 19, Tailwind v4, Prisma ORM, Redis, and BullMQ).',
+    },
     technologies: [
       'Fastify',
       'React 19',
@@ -237,26 +254,48 @@ export const EXPERIENCE_ITEMS = [
     ],
   },
   {
-    date: '2025',
-    title: 'Desarrollador Full Stack PWA',
-    company: 'Diccionario Cultural Misak',
-    description:
-      'Desarrollo de plataforma PWA de preservación cultural digital para el idioma Namtrik. Arquitectura desacoplada en React 19 + PWA con microservicios en Fastify, PostgreSQL y suite de pruebas automatizadas.',
+    date: {
+      es: '2025 - Presente',
+      en: '2025 - Present',
+    },
+    title: {
+      es: 'Desarrollador Full Stack PWA',
+      en: 'Full Stack PWA Developer',
+    },
+    company: {
+      es: 'Diccionario Cultural Misak',
+      en: 'Misak Cultural Dictionary',
+    },
+    description: {
+      es: 'Diseño y desarrollo de Wamtɵrmarɵpik, plataforma web progresiva (PWA) bilingüe Namtrik–Castellano para la preservación lingüística del Pueblo Misak. Arquitectura desacoplada bajo Clean Architecture y SDD con React 19, Tailwind CSS 4, API en Fastify, Prisma y PostgreSQL (pgvector), panel editorial RBAC y accesibilidad WCAG 2.2 AA.',
+      en: 'Design and development of Wamtɵrmarɵpik, a bilingual Namtrik–Spanish Progressive Web App (PWA) for the linguistic preservation of the Misak People. Decoupled Clean Architecture and SDD platform built with React 19, Tailwind CSS 4, Fastify, Prisma, and PostgreSQL (pgvector) API, RBAC editorial dashboard, and WCAG 2.2 AA accessibility.',
+    },
     technologies: [
-      'React 19 PWA',
-      'Fastify',
+      'React 19',
       'TypeScript',
+      'Tailwind CSS 4',
+      'Fastify',
       'Prisma',
       'PostgreSQL',
-      'Vite',
     ],
   },
   {
-    date: '2024 - 2025',
-    title: 'Desarrollador Móvil',
-    company: 'Tsatsɵ Musik App',
-    description:
-      'Creación de aplicación móvil educativa e interactiva en Flutter para la enseñanza y revitalización del idioma Namtrik (Pueblo Misak). Implementación de 6 módulos pedagógicos, motor de audio nativo y almacenamiento NoSQL persistente.',
+    date: {
+      es: '2024 - 2025',
+      en: '2024 - 2025',
+    },
+    title: {
+      es: 'Desarrollador Móvil',
+      en: 'Mobile Developer',
+    },
+    company: {
+      es: 'Tsatsɵ Musik App',
+      en: 'Tsatsɵ Musik App',
+    },
+    description: {
+      es: 'Creación de aplicación móvil educativa e interactiva en Flutter para la enseñanza y revitalización del idioma Namtrik (Pueblo Misak). Implementación de 6 módulos pedagógicos, motor de audio nativo y almacenamiento NoSQL persistente.',
+      en: 'Development of an interactive educational mobile app in Flutter for teaching and revitalizing the Namtrik language (Misak People). Implemented 6 learning modules, native audio playback, and persistent Hive NoSQL storage.',
+    },
     technologies: [
       'Flutter 3',
       'Dart',
@@ -267,11 +306,22 @@ export const EXPERIENCE_ITEMS = [
     ],
   },
   {
-    date: '2023 - Presente',
-    title: 'Desarrollador Full Stack & Creador del Portfolio',
-    company: 'Portfolio Enterprise',
-    description:
-      'Ingeniería, evolución continua y optimización de rendimiento de portfolio web enterprise de alto impacto, implementado con Next.js 16 App Router, TypeScript, Tailwind CSS y almacenamiento CDN en Cloudflare R2.',
+    date: {
+      es: '2023 - Presente',
+      en: '2023 - Present',
+    },
+    title: {
+      es: 'Desarrollador Full Stack & Creador del Portfolio',
+      en: 'Full Stack Developer & Portfolio Creator',
+    },
+    company: {
+      es: 'Portfolio Enterprise',
+      en: 'Portfolio Enterprise',
+    },
+    description: {
+      es: 'Ingeniería, evolución continua y optimización de rendimiento de portfolio web enterprise de alto impacto, implementado con Next.js 16 App Router, TypeScript, Tailwind CSS y almacenamiento CDN en Cloudflare R2.',
+      en: 'Engineering, continuous evolution, and performance optimization of a high-impact enterprise web portfolio built with Next.js 16 App Router, TypeScript, Tailwind CSS, and Cloudflare R2 CDN storage.',
+    },
     technologies: [
       'Next.js 16',
       'TypeScript',

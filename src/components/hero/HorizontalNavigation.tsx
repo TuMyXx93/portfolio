@@ -16,7 +16,7 @@ export const HorizontalNavigation = () => {
   const { state, announceToScreenReader } = useAdvancedAccessibility();
 
   // Respetar preferencias de reducción de movimiento
-  const shouldAnimate = !state.reducedMotion && !state.reducedAnimations;
+  const shouldAnimate = !state.reducedMotion;
 
   const handleNavigation = (section: string, label: string) => {
     const target = document.getElementById(section);
@@ -32,14 +32,13 @@ export const HorizontalNavigation = () => {
   };
 
   const containerVariants = {
-    hidden: { opacity: 0, y: 50 },
+    hidden: { opacity: 1, y: 12 },
     visible: {
       opacity: 1,
       y: 0,
       transition: {
-        delay: 1.5,
-        duration: 0.8,
-        staggerChildren: 0.1,
+        duration: 0.35,
+        staggerChildren: 0.05,
       },
     },
   };
@@ -51,7 +50,7 @@ export const HorizontalNavigation = () => {
       animate={shouldAnimate ? 'visible' : { opacity: 1, y: 0 }}
       className="flex flex-wrap justify-center gap-2 sm:gap-3 md:gap-4 lg:gap-6"
       role="navigation"
-      aria-label="Navegación principal"
+      aria-label={t('nav.mainNav')}
     >
       {navigationItems.map(item => {
         const label = t(item.label);
@@ -60,20 +59,14 @@ export const HorizontalNavigation = () => {
           <button
             key={item.key}
             onClick={() => handleNavigation(item.key, label)}
-            className={`
-              group relative px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 rounded-full border border-amber-400/30 text-amber-400 
-              hover:bg-amber-400 hover:text-slate-900 hover:scale-105 active:scale-95
-              focus:bg-amber-400 focus:text-slate-900 focus:outline-none 
-              focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-slate-900
-              transition-all duration-200 text-xs sm:text-sm md:text-base font-medium overflow-hidden
-              min-h-[40px] sm:min-h-[44px] cursor-pointer nav-btn-ripple nav-btn-accent
-              ${state.enhancedFocus ? 'ring-2 ring-offset-2 ring-offset-slate-900' : ''}
-            `}
-            aria-label={`Ir a sección ${label}`}
+            className="group relative px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 rounded-full border border-amber-400/30 text-amber-400 hover:bg-amber-400 hover:text-slate-900 hover:scale-105 active:scale-95 focus:bg-amber-400 focus:text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-slate-900 transition-all duration-200 text-xs sm:text-sm md:text-base font-medium overflow-hidden min-h-[40px] sm:min-h-[44px] cursor-pointer nav-btn-ripple nav-btn-accent"
+            aria-label={t('nav.goToSection', { section: label })}
           >
             {/* Contenido del botón */}
             <span className="relative z-10 flex items-center gap-1.5 sm:gap-2">
-              <span className="text-base sm:text-lg">{item.icon}</span>
+              <span className="text-base sm:text-lg" aria-hidden="true">
+                {item.icon}
+              </span>
               <span suppressHydrationWarning>{label}</span>
             </span>
           </button>

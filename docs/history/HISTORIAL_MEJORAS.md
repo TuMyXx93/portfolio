@@ -45,8 +45,8 @@ Este documento compila el registro histórico de mejoras técnicas, auditorías 
 ## 5. Reestructuración de Documentación bajo Diátaxis (Julio 2026)
 
 - Reorganización completa de `docs/` en 4 cuadrantes Diátaxis (`architecture/`, `adr/`, `api/`, `guides/`, `research/`, `history/`).
-- Creación de [CONTRIBUTING.md](file:///C:/Users/HACKTU/code/portfolio/CONTRIBUTING.md) y [SECURITY.md](file:///C:/Users/HACKTU/code/portfolio/SECURITY.md).
-- Generación de OpenAPI 3.1 Spec en [docs/api/CONTACT_API_SPEC.md](file:///C:/Users/HACKTU/code/portfolio/docs/api/CONTACT_API_SPEC.md).
+- Creación de [CONTRIBUTING.md](../../CONTRIBUTING.md) y [SECURITY.md](../../SECURITY.md).
+- Generación de OpenAPI 3.1 Spec en [docs/api/CONTACT_API_SPEC.md](../api/CONTACT_API_SPEC.md).
 
 ---
 
@@ -55,7 +55,7 @@ Este documento compila el registro histórico de mejoras técnicas, auditorías 
 - **Core & Animaciones:** `next` a `16.3.0` (Turbopack optimizado) y `framer-motion` a `13.0.0` (Unified Motion).
 - **Testing & Tooling:** `@testing-library/jest-dom` a `7.0.0` (13 suites / 60 tests en verde), `@types/react` a `19.2.18`, `@types/react-dom` a `19.2.4`, `vercel` CLI a `58.7.1`.
 - **API Contacto:** `zod` a `4.4.3` con migración de API en `src/app/api/contact/route.ts` (`result.error.issues`).
-- **Retenciones de Versión Documentadas ([ADR 0005](file:///C:/Users/HACKTU/code/portfolio/docs/adr/0005-dependency-update-strategy.md)):**
+- **Retenciones de Versión Documentadas ([ADR 0005](../adr/0005-dependency-update-strategy.md)):**
   - Mantenido `eslint` en `9.39.5` por incompatibilidad de `eslint-plugin-react@7.37.5` (`context.getFilename()`) en ESLint 10.
   - Mantenido `typescript` en `5.9.3` LTS por ser el compilador certificado oficial para Next.js 16.
   - Mantenido `@types/node` en `24.13.3` para alineación estricta con Node.js v24 LTS.

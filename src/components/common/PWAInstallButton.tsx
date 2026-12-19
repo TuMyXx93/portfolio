@@ -1,34 +1,40 @@
 'use client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { usePWA } from '@/hooks/usePWA';
 import { useState } from 'react';
+import { usePWA } from '@/hooks/usePWA';
+import { useTranslation } from '@/lib/i18n/useTranslation';
 import { Button } from '@/components/common/Button';
 
 export const PWAInstallButton = () => {
   const {
     isInstallable,
-    isInstalled,
     isOnline,
     updateAvailable,
     installApp,
     updateApp,
     shareApp,
   } = usePWA();
+  const { t } = useTranslation();
+  const [isInstalling, setIsInstalling] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
 
-  // No mostrar si ya está instalado y no hay actualizaciones
-  if (isInstalled && !updateAvailable) return null;
-
   const handleInstall = async () => {
+    setIsInstalling(true);
     try {
       await installApp();
     } catch (error) {
       console.error('Error installing app:', error);
+    } finally {
+      setIsInstalling(false);
     }
   };
 
-  const handleUpdate = () => {
-    updateApp();
+  const handleUpdate = async () => {
+    try {
+      await updateApp();
+    } catch (error) {
+      console.error('Error updating app:', error);
+    }
   };
 
   const handleShare = async () => {
@@ -47,7 +53,7 @@ export const PWAInstallButton = () => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 100 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="fixed bottom-4 left-4 z-50"
+          className="fixed bottom-20 right-4 sm:right-6 z-40"
         >
           <div className="flex flex-col gap-2">
             {/* Update Available Button */}
@@ -60,8 +66,8 @@ export const PWAInstallButton = () => {
                   onClick={handleUpdate}
                   onMouseEnter={() => setShowTooltip(true)}
                   onMouseLeave={() => setShowTooltip(false)}
-                  ariaLabel="Actualizar aplicación"
-                  className="bg-orange-500 hover:bg-orange-600 !p-3"
+                  ariaLabel={t('pwa.refresh')}
+                  className="bg-orange-500 hover:bg-orange-600 text-slate-950 !p-3"
                 >
                   <svg
                     width="24"
@@ -69,6 +75,7 @@ export const PWAInstallButton = () => {
                     viewBox="0 0 24 24"
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
                     className="w-6 h-6"
                   >
                     <path
@@ -84,17 +91,17 @@ export const PWAInstallButton = () => {
                   transition={{ duration: 1, repeat: Infinity }}
                 />
 
-                {/* Tooltip reposicionado para móvil */}
+                {/* Tooltip reposicionado */}
                 <AnimatePresence>
                   {showTooltip && (
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
-                      className="absolute left-0 bottom-full mb-2 hidden sm:block"
+                      className="absolute right-0 bottom-full mb-2 hidden sm:block"
                     >
                       <div className="bg-gray-900 text-white px-3 py-2 rounded-lg text-sm whitespace-nowrap shadow-lg">
-                        Nueva versión disponible
+                        {t('pwa.updateAvailable')}
                       </div>
                     </motion.div>
                   )}
@@ -112,8 +119,9 @@ export const PWAInstallButton = () => {
                   onClick={handleInstall}
                   onMouseEnter={() => setShowTooltip(true)}
                   onMouseLeave={() => setShowTooltip(false)}
-                  ariaLabel="Instalar aplicación"
-                  className="bg-amber-500 hover:bg-amber-600 !p-3"
+                  ariaLabel={t('pwa.installAria')}
+                  className="bg-amber-500 hover:bg-amber-600 text-slate-950 !p-3"
+                  disabled={isInstalling}
                 >
                   <svg
                     width="24"
@@ -121,6 +129,7 @@ export const PWAInstallButton = () => {
                     viewBox="0 0 24 24"
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
                     className="w-6 h-6"
                   >
                     <path
@@ -137,10 +146,10 @@ export const PWAInstallButton = () => {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
-                      className="absolute left-0 bottom-full mb-2 hidden sm:block"
+                      className="absolute right-0 bottom-full mb-2 hidden sm:block"
                     >
                       <div className="bg-gray-900 text-white px-3 py-2 rounded-lg text-sm whitespace-nowrap shadow-lg">
-                        Instalar como app
+                        {t('pwa.installTitle')}
                       </div>
                     </motion.div>
                   )}
@@ -154,8 +163,8 @@ export const PWAInstallButton = () => {
               shape="circle"
               size="sm"
               onClick={handleShare}
-              ariaLabel="Compartir portfolio"
-              className="bg-green-500 hover:bg-green-600 !p-3"
+              ariaLabel={t('pwa.shareAria')}
+              className="bg-green-700 hover:bg-green-800 text-white !p-3"
             >
               <svg
                 width="24"
@@ -163,6 +172,7 @@ export const PWAInstallButton = () => {
                 viewBox="0 0 24 24"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
                 className="w-6 h-6"
               >
                 <path
@@ -177,9 +187,9 @@ export const PWAInstallButton = () => {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="bg-red-500 text-white px-3 py-2 rounded-full text-sm shadow-lg text-center"
+                className="bg-red-700 text-white px-3 py-2 rounded-full text-sm shadow-lg text-center"
               >
-                📶 Sin conexión
+                <span aria-hidden="true">📶</span> {t('pwa.offline')}
               </motion.div>
             )}
           </div>

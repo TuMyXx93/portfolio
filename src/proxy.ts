@@ -68,8 +68,8 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico, manifest.json, sw.js, robots.txt, sitemap.xml, offline, opengraph-image
-     * - static files with extensions (.svg, .png, .jpg, .jpeg, .gif, .webp, .pdf, .ico)
+     * - static files with extensions (.svg, .png, .jpg, .jpeg, .gif, .webp, .avif, .pdf, .ico)
      */
-    '/((?!api|_next/static|_next/image|images|icons|CV|favicon.ico|manifest.json|sw.js|robots.txt|sitemap.xml|offline|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|pdf|ico)$).*)',
+    '/((?!api|_next/static|_next/image|images|icons|CV|favicon.ico|manifest.json|sw.js|robots.txt|sitemap.xml|offline|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|pdf|ico)$).*)',
   ],
 };

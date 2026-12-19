@@ -1,8 +1,5 @@
 import '@testing-library/jest-dom';
 
-// Add custom jest matchers from jest-dom
-expect.extend(require('@testing-library/jest-dom/matchers'));
-
 // Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
