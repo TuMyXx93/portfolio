@@ -36,8 +36,28 @@ Object.assign(globalThis, {
   Headers: UndiciHeaders,
 });
 
+const mockCacheStore = new Map<string, Promise<unknown>>();
+
 jest.mock('next/cache', () => ({
-  unstable_cache: (fn: (...args: unknown[]) => unknown) => fn,
+  unstable_cache: (
+    fn: (...args: unknown[]) => Promise<unknown>,
+    keyParts?: string[]
+  ) => {
+    const cacheKey = (keyParts ?? ['default']).join(':');
+    return async (...args: unknown[]) => {
+      if (mockCacheStore.has(cacheKey)) {
+        return mockCacheStore.get(cacheKey);
+      }
+      const promise = fn(...args);
+      mockCacheStore.set(cacheKey, promise);
+      try {
+        return await promise;
+      } catch (err) {
+        mockCacheStore.delete(cacheKey);
+        throw err;
+      }
+    };
+  },
 }));
 
 const {
@@ -96,6 +116,7 @@ describe('R2 dynamic gallery service', () => {
   const originalFetch = global.fetch;
 
   beforeEach(() => {
+    mockCacheStore.clear();
     process.env = {
       ...originalEnv,
       R2_ACCOUNT_ID: 'acct_12345678',
@@ -300,14 +321,18 @@ describe('R2 dynamic gallery service', () => {
 
   // spec:0002#RF-06
   it('degrades gracefully on missing credentials, HTTP errors, timeouts, invalid XML, and empty folders', async () => {
-    const infoSpy = jest.spyOn(console, 'info').mockImplementation(() => {});
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
-    // 1. Missing credentials
+    // 1. Missing credentials (must warn with missing-env, never info)
     delete process.env.R2_SECRET_ACCESS_KEY;
     const unconfigured = await fetchProjectsWithMedia(sampleDefinitions);
     expect(unconfigured.every(p => p.media.length === 0)).toBe(true);
-    expect(infoSpy).toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('"reason":"missing-env"')
+    );
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('R2_SECRET_ACCESS_KEY')
+    );
 
     // 2. HTTP 500 error (must never leak secrets in logs)
     process.env.R2_SECRET_ACCESS_KEY = 'super-secret-r2-key-value';
@@ -318,6 +343,9 @@ describe('R2 dynamic gallery service', () => {
       ) as unknown as typeof fetch;
     const httpErrProjects = await fetchProjectsWithMedia(sampleDefinitions);
     expect(httpErrProjects.every(p => p.media.length === 0)).toBe(true);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('"reason":"http-error"')
+    );
 
     // 3. Network timeout / abort
     global.fetch = jest
@@ -326,6 +354,9 @@ describe('R2 dynamic gallery service', () => {
         Object.assign(new Error('Aborted'), { name: 'TimeoutError' })
       ) as unknown as typeof fetch;
     expect(await listAllProjectObjects()).toEqual([]);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('"reason":"timeout"')
+    );
 
     // 4. Malformed XML
     global.fetch = jest
@@ -334,6 +365,9 @@ describe('R2 dynamic gallery service', () => {
         new Response('<NotListBucketResult />', { status: 200 })
       ) as unknown as typeof fetch;
     expect(await listAllProjectObjects()).toEqual([]);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('"reason":"invalid-xml"')
+    );
 
     const allWarnLogs = warnSpy.mock.calls
       .map(c => JSON.stringify(c))
@@ -347,5 +381,87 @@ describe('R2 dynamic gallery service', () => {
       [{ key: 'projects/misak-dictionary/01.home.webp' }]
     );
     expect(tumifactOnly[0].media).toEqual([]);
+  });
+
+  // spec:0002#RF-02 #RF-06
+  it('never caches missing-env, http-error, timeout, or empty-result states and caches healthy results', async () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const validXml = `<?xml version="1.0" encoding="UTF-8"?>
+      <ListBucketResult>
+        <Name>bucket-tumidev-assets</Name>
+        <Prefix>projects/</Prefix>
+        <IsTruncated>false</IsTruncated>
+        <Contents>
+          <Key>projects/misak-dictionary/01.home.webp</Key>
+          <ETag>"1122334455667788"</ETag>
+          <Size>45000</Size>
+        </Contents>
+      </ListBucketResult>`;
+    const emptyXml = `<?xml version="1.0" encoding="UTF-8"?>
+      <ListBucketResult>
+        <Name>bucket-tumidev-assets</Name>
+        <Prefix>projects/</Prefix>
+        <IsTruncated>false</IsTruncated>
+      </ListBucketResult>`;
+
+    // 1. Missing env skips cache and recovers immediately once env is restored
+    delete process.env.R2_ACCESS_KEY_ID;
+    const missingEnvProjects = await getProjectsWithMedia(sampleDefinitions);
+    expect(missingEnvProjects.every(p => p.media.length === 0)).toBe(true);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('"reason":"missing-env"')
+    );
+    process.env.R2_ACCESS_KEY_ID = 'access-key-secret-value';
+
+    // 2. Transient HTTP 500 (use persistent mock so aws4fetch retry receives 500 too)
+    global.fetch = jest
+      .fn()
+      .mockImplementation(
+        async () => new Response('Server Error', { status: 500 })
+      ) as unknown as typeof fetch;
+    const afterHttpError = await getProjectsWithMedia(sampleDefinitions);
+    expect(afterHttpError.every(p => p.media.length === 0)).toBe(true);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('"reason":"http-error"')
+    );
+
+    // 3. Transient timeout must NOT be cached
+    global.fetch = jest
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error('Aborted'), { name: 'TimeoutError' })
+      ) as unknown as typeof fetch;
+    const afterTimeout = await getProjectsWithMedia(sampleDefinitions);
+    expect(afterTimeout.every(p => p.media.length === 0)).toBe(true);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('"reason":"timeout"')
+    );
+
+    // 4. Empty root listing must NOT be cached
+    global.fetch = jest
+      .fn()
+      .mockImplementation(
+        async () => new Response(emptyXml, { status: 200 })
+      ) as unknown as typeof fetch;
+    const afterEmpty = await getProjectsWithMedia(sampleDefinitions);
+    expect(afterEmpty.every(p => p.media.length === 0)).toBe(true);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('"reason":"empty-result"')
+    );
+
+    // 5. Recovery loads real objects and caches them for subsequent calls
+    const healthyFetch = jest
+      .fn()
+      .mockResolvedValueOnce(new Response(validXml, { status: 200 }));
+    global.fetch = healthyFetch as unknown as typeof fetch;
+    const recovered = await getProjectsWithMedia(sampleDefinitions);
+    expect(
+      recovered.find(p => p.slug === 'misak-dictionary')?.media
+    ).toHaveLength(1);
+    const cachedSecondRead = await getProjectsWithMedia(sampleDefinitions);
+    expect(
+      cachedSecondRead.find(p => p.slug === 'misak-dictionary')?.media
+    ).toHaveLength(1);
+    expect(healthyFetch).toHaveBeenCalledTimes(1);
   });
 });
