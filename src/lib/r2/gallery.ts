@@ -29,6 +29,37 @@ export interface R2ListedObject {
   sizeBytes?: number;
 }
 
+type R2GalleryDegradedReason =
+  | 'missing-env'
+  | 'invalid-config'
+  | 'http-error'
+  | 'invalid-xml'
+  | 'timeout'
+  | 'network-error'
+  | 'empty-result';
+
+class R2GalleryFetchError extends Error {
+  readonly reason: R2GalleryDegradedReason;
+
+  constructor(reason: R2GalleryDegradedReason) {
+    super(`R2 gallery degraded: ${reason}`);
+    this.name = 'R2GalleryFetchError';
+    this.reason = reason;
+  }
+}
+
+interface R2Credentials {
+  accountId: string;
+  bucketName: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+}
+
+type R2CredentialsCheck =
+  | { ok: true; creds: R2Credentials }
+  | { ok: false; reason: 'missing-env'; missingVars: string[] }
+  | { ok: false; reason: 'invalid-config' };
+
 const PROJECTS_ROOT_PREFIX = 'projects/';
 const LIST_TIMEOUT_MS = 4000;
 const MAX_LIST_PAGES = 10;
@@ -76,35 +107,50 @@ function logGalleryEvent(
   );
 }
 
-function readR2Credentials() {
+function inspectR2Credentials(): R2CredentialsCheck {
   const accountId = process.env.R2_ACCOUNT_ID?.trim() || '';
   const bucketName = process.env.R2_BUCKET_NAME?.trim() || '';
   const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim() || '';
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim() || '';
 
-  if (!accountId || !bucketName || !accessKeyId || !secretAccessKey) {
-    return null;
+  const missingVars: string[] = [];
+  if (!accountId) missingVars.push('R2_ACCOUNT_ID');
+  if (!bucketName) missingVars.push('R2_BUCKET_NAME');
+  if (!accessKeyId) missingVars.push('R2_ACCESS_KEY_ID');
+  if (!secretAccessKey) missingVars.push('R2_SECRET_ACCESS_KEY');
+
+  if (missingVars.length > 0) {
+    return { ok: false, reason: 'missing-env', missingVars };
   }
 
   if (!ACCOUNT_ID_RE.test(accountId) || !BUCKET_NAME_RE.test(bucketName)) {
-    logGalleryEvent('warn', 'r2.gallery_invalid_config');
-    return null;
+    return { ok: false, reason: 'invalid-config' };
   }
 
-  return { accountId, bucketName, accessKeyId, secretAccessKey };
+  return {
+    ok: true,
+    creds: { accountId, bucketName, accessKeyId, secretAccessKey },
+  };
 }
 
 /**
- * Lists all objects under `projects/` in Cloudflare R2 using S3 ListObjectsV2.
- * Returns an empty array on missing credentials, timeouts, HTTP errors, or malformed XML.
+ * Strict S3 ListObjectsV2 loader used inside `unstable_cache`.
+ * Throws `R2GalleryFetchError` on any degraded or empty condition so Next.js
+ * never pins a broken response in the 1-hour ISR data cache.
  */
-export async function listAllProjectObjects(): Promise<R2ListedObject[]> {
-  const creds = readR2Credentials();
-  if (!creds) {
-    logGalleryEvent('info', 'r2.gallery_unconfigured');
-    return [];
+async function listAllProjectObjectsStrict(): Promise<R2ListedObject[]> {
+  const check = inspectR2Credentials();
+  if (!check.ok) {
+    logGalleryEvent('warn', 'r2.gallery_degraded', {
+      reason: check.reason,
+      ...(check.reason === 'missing-env'
+        ? { missingVars: check.missingVars.join(',') }
+        : {}),
+    });
+    throw new R2GalleryFetchError(check.reason);
   }
 
+  const { creds } = check;
   const client = new AwsClient({
     accessKeyId: creds.accessKeyId,
     secretAccessKey: creds.secretAccessKey,
@@ -135,11 +181,12 @@ export async function listAllProjectObjects(): Promise<R2ListedObject[]> {
       });
 
       if (!response.ok) {
-        logGalleryEvent('warn', 'r2.gallery_http_error', {
+        logGalleryEvent('warn', 'r2.gallery_degraded', {
+          reason: 'http-error',
           status: response.status,
           page,
         });
-        return [];
+        throw new R2GalleryFetchError('http-error');
       }
 
       const xmlText = await response.text();
@@ -147,8 +194,11 @@ export async function listAllProjectObjects(): Promise<R2ListedObject[]> {
       const result = parsed?.ListBucketResult;
 
       if (!result || typeof result !== 'object') {
-        logGalleryEvent('warn', 'r2.gallery_invalid_xml', { page });
-        return [];
+        logGalleryEvent('warn', 'r2.gallery_degraded', {
+          reason: 'invalid-xml',
+          page,
+        });
+        throw new R2GalleryFetchError('invalid-xml');
       }
 
       const contents = Array.isArray(result.Contents) ? result.Contents : [];
@@ -179,16 +229,43 @@ export async function listAllProjectObjects(): Promise<R2ListedObject[]> {
       }
       continuationToken = nextToken;
     } catch (error) {
+      if (error instanceof R2GalleryFetchError) {
+        throw error;
+      }
       const errorName = error instanceof Error ? error.name : 'UnknownError';
-      logGalleryEvent('warn', 'r2.gallery_fetch_failed', {
+      const reason: R2GalleryDegradedReason =
+        errorName === 'TimeoutError' || errorName === 'AbortError'
+          ? 'timeout'
+          : 'network-error';
+      logGalleryEvent('warn', 'r2.gallery_degraded', {
+        reason,
         errorName,
         page,
       });
-      return [];
+      throw new R2GalleryFetchError(reason);
     }
   }
 
+  if (collected.length === 0) {
+    logGalleryEvent('warn', 'r2.gallery_degraded', {
+      reason: 'empty-result',
+    });
+    throw new R2GalleryFetchError('empty-result');
+  }
+
   return collected;
+}
+
+/**
+ * Lists all objects under `projects/` in Cloudflare R2 using S3 ListObjectsV2.
+ * Returns an empty array on missing credentials, timeouts, HTTP errors, invalid XML, or empty results.
+ */
+export async function listAllProjectObjects(): Promise<R2ListedObject[]> {
+  try {
+    return await listAllProjectObjectsStrict();
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -278,7 +355,7 @@ export async function fetchProjectsWithMedia(
 }
 
 const getCachedProjectObjects = unstable_cache(
-  async () => listAllProjectObjects(),
+  async () => listAllProjectObjectsStrict(),
   ['r2-projects-media'],
   {
     revalidate: 3600,
@@ -288,16 +365,33 @@ const getCachedProjectObjects = unstable_cache(
 
 /**
  * Cached server entry point for resolving project media via Next.js ISR (`unstable_cache`).
+ * Never caches degraded/empty states and emits structured `console.warn` diagnostics.
  */
 export async function getProjectsWithMedia(
   definitions: ProjectDefinition[]
 ): Promise<ProjectWithMedia[]> {
+  const credCheck = inspectR2Credentials();
+  if (!credCheck.ok) {
+    logGalleryEvent('warn', 'r2.gallery_degraded', {
+      reason: credCheck.reason,
+      ...(credCheck.reason === 'missing-env'
+        ? { missingVars: credCheck.missingVars.join(',') }
+        : {}),
+    });
+    return resolveProjectsMedia(definitions, []);
+  }
+
   try {
     const objects = await getCachedProjectObjects();
     return resolveProjectsMedia(definitions, objects);
   } catch (error) {
-    const errorName = error instanceof Error ? error.name : 'UnknownError';
-    logGalleryEvent('warn', 'r2.gallery_cache_fallback', { errorName });
+    if (!(error instanceof R2GalleryFetchError)) {
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+      logGalleryEvent('warn', 'r2.gallery_cache_fallback', {
+        reason: 'cache-error',
+        errorName,
+      });
+    }
     return resolveProjectsMedia(definitions, []);
   }
 }

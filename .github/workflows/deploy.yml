@@ -1,48 +1,48 @@
-name: 🚀 Deploy to Vercel
+# Vercel Git Integration natively builds and deploys Preview PRs and Production (`main`)
+# with full access to Vercel Secret environment variables (including R2 credentials).
+# This workflow is intentionally read-only and manual (`workflow_dispatch`) so GitHub Actions
+# never overwrites Production with `--prebuilt` artifacts built without Vercel Secrets.
+name: 🩺 Verify Production Deployment
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+    inputs:
+      url:
+        description: 'Base URL of the deployed production site'
+        required: false
+        default: 'https://portfolio-eta-orpin-11.vercel.app'
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  deploy:
-    name: 🚀 Deploy to Production
-    if: github.ref == 'refs/heads/main'
+  healthcheck:
+    name: Post-Deploy Healthcheck
     runs-on: ubuntu-latest
-    environment: production
+    timeout-minutes: 5
     env:
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      TARGET_URL: ${{ inputs.url || 'https://portfolio-eta-orpin-11.vercel.app' }}
     steps:
-      - name: 📥 Checkout code
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - name: Verify production routes and headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="${TARGET_URL%/}"
 
-      - name: 📦 Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+          for route in "/es" "/en" "/api/contact" "/manifest.json" "/opengraph-image"; do
+            code="$(curl --silent --show-error --location --max-time 15 --output /dev/null --write-out "%{http_code}" "${BASE}${route}")"
+            echo "${route} -> HTTP ${code}"
+            test "${code}" -eq 200
+          done
 
-      - name: 📦 Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
+          es_html="$(curl --silent --show-error --location --max-time 15 "${BASE}/es")"
+          echo "${es_html}" | grep -q '<html lang="es"'
 
-      - name: 📋 Install dependencies
-        run: pnpm install --frozen-lockfile
+          en_html="$(curl --silent --show-error --location --max-time 15 "${BASE}/en")"
+          echo "${en_html}" | grep -q '<html lang="en"'
 
-      - name: 🔧 Pull Vercel environment
-        run: pnpm vercel pull --yes --environment=production
-
-      - name: 🏗️ Build project artifacts
-        run: pnpm vercel build --prod
-
-      - name: 🚀 Deploy to Vercel
-        run: pnpm vercel deploy --prebuilt --prod
+          csp="$(curl --silent --show-error --location --max-time 15 --dump-header - --output /dev/null "${BASE}/es" | grep -i '^content-security-policy:' || true)"
+          echo "${csp}"
+          echo "${csp}" | grep -q 'https://va.vercel-scripts.com'
+          echo "${csp}" | grep -q 'img-src'
